@@ -251,10 +251,7 @@ INTERNAL void renderqueue__internal__dispatch(renderqueue_t *const self, const b
     u32 binded_shader_id = 0;
     u32 instance_starting_offset = 0;
 
-    //NOTE: Stage every instanced bucket's data into the CPU scratch first so the
-    //GPU upload can happen exactly once per frame (glinstancebuffer_upload).
-    if (!is_depth_pass) 
-        glinstancebuffer_begin_write(&self->internal.instancebuffer);
+    glinstancebuffer_begin_write(&self->internal.instancebuffer);
 
     list_iterator(&self->buckets, iter)
     {
@@ -276,12 +273,8 @@ INTERNAL void renderqueue__internal__dispatch(renderqueue_t *const self, const b
     }
     glinstancebuffer_upload(&self->internal.instancebuffer);
 
-#if defined(__linux__) || defined(_WIN64)
-    //NOTE: make the CPU writes to the persistently mapped instance buffer visible
-    //to the draws below. Also required on drivers that dont honour coherent
-    //mapping fully. (macOS is GL 4.1, so this call doesnt exist there)
-    if (!is_depth_pass)
-        GL_CHECK(glMemoryBarrier(GL_CLIENT_MAPPED_BUFFER_BARRIER_BIT));
+#if MODERN_OPENGL_SUPPORTED_PLATFORM
+    GL_CHECK(glMemoryBarrier(GL_CLIENT_MAPPED_BUFFER_BARRIER_BIT));
 #endif
 
     list_iterator(&self->buckets, iter)
@@ -335,7 +328,10 @@ INTERNAL void renderqueue__internal__dispatch(renderqueue_t *const self, const b
 
         //NOTE: bind textures
         const u8 total_textures = first_command->material.texture.count;
-        u8 texture_binding_ids[ARRAY_LEN(first_command->material.texture.items)] = {0};
+        struct {
+            bool is_array;
+            u8 tex_idx;
+        } texture_binding_ids[ARRAY_LEN(first_command->material.texture.items)] = {0};
         if (!is_depth_pass) {
             for(u8 tex_idx = 0; (tex_idx < total_textures); tex_idx++) 
             {
@@ -347,9 +343,16 @@ INTERNAL void renderqueue__internal__dispatch(renderqueue_t *const self, const b
                         GL_CHECK(glDepthFunc(GL_LEQUAL));
                         GL_CHECK(glBindTexture(GL_TEXTURE_CUBE_MAP, item->tex_id));
                     break;
+                    case GL_TEXTURE_TYPE_ARRAY:
+                        if (item->is_srgb) GL_CHECK(glEnable(GL_FRAMEBUFFER_SRGB));
+                        texture_binding_ids[tex_idx].tex_idx = item->binding_id;
+                        texture_binding_ids[tex_idx].is_array = true;
+                        GL_CHECK(glActiveTexture(GL_TEXTURE0 + item->binding_id));
+                        GL_CHECK(glBindTexture(GL_TEXTURE_2D_ARRAY, item->tex_id));
+                    break;
                     default:
                         if (item->is_srgb) GL_CHECK(glEnable(GL_FRAMEBUFFER_SRGB));
-                        texture_binding_ids[tex_idx] = item->binding_id;
+                        texture_binding_ids[tex_idx].tex_idx = item->binding_id;
                         GL_CHECK(glActiveTexture(GL_TEXTURE0 + item->binding_id));
                         GL_CHECK(glBindTexture(GL_TEXTURE_2D, item->tex_id));
                     break;
@@ -396,14 +399,16 @@ INTERNAL void renderqueue__internal__dispatch(renderqueue_t *const self, const b
         if (!is_depth_pass) {
             for(u8 texture_idx = 0; texture_idx < total_textures; texture_idx++)
             {
-                GL_CHECK(glActiveTexture(GL_TEXTURE0 + texture_binding_ids[texture_idx]));
-                GL_CHECK(glBindTexture(GL_TEXTURE_2D, 0));
+                GL_CHECK(glActiveTexture(GL_TEXTURE0 + texture_binding_ids[texture_idx].tex_idx));
+                if (texture_binding_ids[texture_idx].is_array) 
+                    GL_CHECK(glBindTexture(GL_TEXTURE_2D_ARRAY, 0));
+                else GL_CHECK(glBindTexture(GL_TEXTURE_2D, 0));
             }
         }
         GL_CHECK(glBindVertexArray(0));
         GL_CHECK(glDisable(GL_FRAMEBUFFER_SRGB));
     }
-    glinstancebuffer_unbind(&self->internal.instancebuffer, is_depth_pass);
+    glinstancebuffer_unbind(&self->internal.instancebuffer);
 }
 
 void renderqueue_flush(renderqueue_t *const self)

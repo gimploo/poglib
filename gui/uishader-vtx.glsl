@@ -11,6 +11,7 @@ layout (location = 4) in vec4 uv_rect; // [x, y, w, h] in pixels
 layout (location = 5) in float is_text; 
 layout (location = 6) in float corner_radius; 
 layout (location = 7) in float has_texture;
+layout (location = 8) in float image_texture_idx;
 
 uniform mat4 projection;
 
@@ -20,9 +21,11 @@ out float v_is_text;
 out vec2 v_quad_coord;
 out float v_corner_radius;
 out float v_has_texture;
+out float v_image_texture_idx;
 
 void main()
 {
+    v_image_texture_idx = image_texture_idx;
     v_Color = region_color;
     v_is_text = is_text;
     v_quad_coord = quad_vtx;

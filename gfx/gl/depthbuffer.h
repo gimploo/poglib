@@ -39,6 +39,8 @@ gldepthbuffer_t gldepthbuffer_texturearray_init(const u8 capacity, const u16 map
     GLuint fbo_id;
     GL_CHECK(glGenFramebuffers(1, &fbo_id));
     GL_CHECK(glBindFramebuffer(GL_FRAMEBUFFER, fbo_id));
+    GL_CHECK(glDrawBuffer(GL_NONE));
+    GL_CHECK(glReadBuffer(GL_NONE));
 
     // Create 32-bit Floating Point Depth Texture
     GLuint depth_array_id;
@@ -62,9 +64,6 @@ gldepthbuffer_t gldepthbuffer_texturearray_init(const u8 capacity, const u16 map
     GL_CHECK(glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST));
     GL_CHECK(glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST));
     GL_CHECK(glTexParameterfv(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_BORDER_COLOR, (f32 []){ 1.0f, 1.0f, 1.0f, 1.0f }));
-
-    GL_CHECK(glDrawBuffer(GL_NONE));
-    GL_CHECK(glReadBuffer(GL_NONE));
 
     GL_CHECK(glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, depth_array_id, 0, 0));
     if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)

@@ -214,6 +214,12 @@ void glrenderer3d_draw(const glrendererconfig_t config)
                         config.calls.call[call_idx].textures.items[txt_idx].is_srgb
                     );
                 break;
+                case GL_TEXTURE_TYPE_ARRAY:
+                    if (config.calls.call[call_idx].textures.items[txt_idx].is_srgb) 
+                        GL_CHECK(glEnable(GL_FRAMEBUFFER_SRGB));
+                    GL_CHECK(glActiveTexture(GL_TEXTURE0 + config.calls.call[call_idx].textures.items[txt_idx].binding_id));
+                    GL_CHECK(glBindTexture(GL_TEXTURE_2D_ARRAY, config.calls.call[call_idx].textures.items[txt_idx].tex_id));
+                break;
                 case GL_TEXTURE_TYPE_CUBEMAP:
                     GL_CHECK(glDisable(GL_CULL_FACE));
                     GL_CHECK(glDepthMask(false));

@@ -98,7 +98,10 @@ typedef struct {
     } dim;
 
     str_t text;
-    u32 image_texture_id;
+    struct {
+        u8 idx;
+        u32 texture_id;
+    } images;
 
     struct {
         vec4f_t base;
@@ -130,6 +133,8 @@ typedef struct {
     f32            zorder;
     f32            is_text;
     f32            has_texture;
+    f32            image_texture_idx;
+    u8             _pad[12];
 } ui_attr_t;
 
 #define MAX_UI_NESTING_ALLOWED 16
@@ -364,7 +369,7 @@ INTERNAL void gui__internal__ui_validate_config(const ui_config_t config)
 
     if (config.composition.styles & UI_STYLE_ONLY_IMAGE) {
         ASSERT(!(config.composition.styles & UI_STYLE_ONLY_TEXT));
-        ASSERT(config.image_texture_id);
+        ASSERT(config.images.texture_id);
     }
 
     if (config.composition.styles & UI_STYLE_ONLY_TEXT) {
@@ -529,7 +534,8 @@ u32 gui_ui_compose_begin(gui_t *const gui, ui_config_t config)
 
         gui->additional_supplied_textures.items[gui->additional_supplied_textures.count] = (gltextureitem_t){
             .binding_id = gui->additional_supplied_textures.count + 1,
-            .tex_id = config.image_texture_id,
+            .tex_id = config.images.texture_id,
+            .type = GL_TEXTURE_TYPE_ARRAY
         };
         ++gui->additional_supplied_textures.count;
     }
@@ -546,7 +552,8 @@ u32 gui_ui_compose_begin(gui_t *const gui, ui_config_t config)
             ? (f32)config.corner_radius
             : 0.0f,
         .is_text = false,
-        .has_texture = (config.composition.styles & UI_STYLE_ONLY_IMAGE) != 0 
+        .has_texture = (config.composition.styles & UI_STYLE_ONLY_IMAGE) != 0,
+        .image_texture_idx = config.images.idx
     };
     list_append(&gui->gfx.instanced_attrs, attr);
 
@@ -654,7 +661,7 @@ void gui_render(gui_t *const self, const bool render_as_wireframe)
                     },
                     .textures = texturelist,
                     .attrs = {
-                        .count = 8,
+                        .count = 9,
                         .attr = {
                             [0] = {
                                 .ncmp = 2,
@@ -722,6 +729,15 @@ void gui_render(gui_t *const self, const bool render_as_wireframe)
                                 .vbo_chunk_index = VBO_STREAM_TYPE_INSTANCE,
                                 .interleaved = {
                                     .offset = offsetof(ui_attr_t, has_texture),
+                                    .stride = sizeof(ui_attr_t)
+                                }
+                            },
+                            [8] = {
+                                .ncmp = 1,
+                                .type = GL_FLOAT,
+                                .vbo_chunk_index = VBO_STREAM_TYPE_INSTANCE,
+                                .interleaved = {
+                                    .offset = offsetof(ui_attr_t, image_texture_idx),
                                     .stride = sizeof(ui_attr_t)
                                 }
                             }
