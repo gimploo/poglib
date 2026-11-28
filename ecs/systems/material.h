@@ -24,9 +24,15 @@ void ecs_system_material(ecs_componentmanager_t *const cmp_manager, const ecs_sy
         //update values instead of checking the shader to know if the uniform exist in
         //it also
 
-        ecs_system_material__internal__resolve_lighting(
+        ecs_component_poolentry_t *directional_light_poolentry = slot_get_value(
+            slot_get_value(&cmp_manager->componentpool_slots, ECS_CMP_DIRECTIONAL_LIGHT_IDX), 
+            0
+        );
+
+        ASSERT(directional_light_poolentry);
+        ecs_system_material__internal__resolve_directional_lighting(
             material,
-            slot_get_value(&cmp_manager->componentpool_slots, ECS_CMP_DIRECTIONAL_LIGHT_IDX)
+            (ecs_component_directional_light_t *)directional_light_poolentry->entity_cmpdata
         );
 
         ecs_system_material__internal__resolve_textures_from_model(

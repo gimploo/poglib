@@ -105,8 +105,8 @@ const void * mpsc_queue_get(mpsc_queue_t * const self)
     }
 
     const void *result = item_addr->data;
-    atomic_store_explicit(&self->head, current_head_index + 1, memory_order_release);
     atomic_store_explicit(&item_addr->is_ready, false, memory_order_release);
+    atomic_store_explicit(&self->head, current_head_index + 1, memory_order_release);
 
     return result;
 }

@@ -18,17 +18,18 @@ layout(std430, binding = 0) buffer InstanceBuffer {
 
 uniform mat4 projection;
 uniform mat4 view;
-uniform mat4 shadowmap_matrix;
+//uniform mat4 shadowmap_matrices[3];
 
 out vec4 color;
 out vec2 uv;
 out vec3 normal;
 out vec3 FragPos;
-out vec4 lightspace_position;
+//out vec4 lightspace_position;
 
 void main()
 {
     renderinstance_t data = instances[gl_InstanceID];
+
 
     uv = data.uv.xy + (v_uv * data.uv.zw);
     color = data.color;
@@ -48,6 +49,7 @@ void main()
     vec3 transformed_pos = (rot * (v_vtx * data.scale.xyz)) + data.translation.xyz;
     FragPos = transformed_pos;
     normal = v_normal;
-    lightspace_position = shadowmap_matrix * vec4(v_vtx, 1.0);
+    //int shadowmap_idx = 0;
+    //lightspace_position = shadowmap_matrices[shadowmap_idx] * vec4(v_vtx, 1.0);
     gl_Position = projection * view * vec4(transformed_pos, 1.0);
 }

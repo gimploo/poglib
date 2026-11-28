@@ -124,10 +124,9 @@ struct ecs_component_material_t {
 
         bool has_any_textures; //NOTE: whether there are any actual textures in the lookup than just colors
         struct {
-            u8      count;
-            mat4s   *lightview_matrices;
-            u32     *shadowmap_tex_ids;
-        } lighting;
+            mat4s   (*lightview_matrices)[3];
+            u32     shadowmap_tex_id;
+        } directional_light;
     } internal;
 };
 
@@ -277,10 +276,10 @@ struct ecs_component_directional_light_t {
     vec4s   color;
     vec3s   direction;
     f32     radius;
-    mat4s   projection;
     struct {
-        u32 shadow_texid;
-        mat4s shadowmap_matrix;
+        //NOTE: CSM (cascaded shadow maps)
+        u32     shadow_texid;
+        mat4s   shadowmap_matrix[3];
     } internal;
 };
 

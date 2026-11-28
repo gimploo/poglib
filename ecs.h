@@ -14,6 +14,10 @@
 #include "poglib/poggen.h"
 #include "poglib/ecs/system.h"
 
+//TODO: have single count entities to not have its own component pool like directional light since we wont be having 
+//multiple instances of directional light running at a time. Similar can be said for cameras too. Have pools for things
+//that will have multiple instances running at a given time and not for single instance active kinds.
+
 ecs_t *         ecs_init(void);
 
 u32                 ecs_entity_add(ecs_t * const self, const ecs_componentbundle_t component_config);

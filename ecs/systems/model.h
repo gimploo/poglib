@@ -49,26 +49,23 @@ void ecs_system_render_model(ecs_componentmanager_t *const cmp_manager, const ec
             gltexturelist_t texturelist = ecs_material_get_texturelist_for_mesh(material, primitive_idx);
             gluniforms_t uniforms = ecs_material_resolve_mesh_per_model_uniforms(material, shader, primitive_idx);
 
-            //NOTE: resolve all lighting related textures and uniforms bindings
-            if (material->internal.lighting.count) 
+            //TODO: feel like this should be done else where, improve.
+            if (glshader_uniform_is_support(shader, ECS_UNIFORM_SUPPORTED_NAME_LOOKUP[ECS_UNIFORM_SHADOWMAP_MATRIX]))
             {
                 uniforms.data[uniforms.count++] = (gluniform_t) {
                     .name = ECS_UNIFORM_SUPPORTED_NAME_LOOKUP[ECS_UNIFORM_SHADOWMAP_MATRIX],
                     .value.mat4s = {
-                        .count = material->internal.lighting.count,
-                        .data = material->internal.lighting.lightview_matrices,
+                        .count = 3,
+                        .data = (mat4s *)material->internal.directional_light.lightview_matrices,
                     }
                 };
 
-                for(u8 tex_idx = 0; tex_idx < material->internal.lighting.count; tex_idx++)
-                {
-                    texturelist.items[texturelist.count++] = (gltextureitem_t){
-                        .tex_id = material->internal.lighting.shadowmap_tex_ids[tex_idx],
-                        .is_srgb = false,
-                        .binding_id = ECS_RESERVED_TEXTURE_SLOT_SHADOWMAP_IDX,
-                        .type = GL_TEXTURE_TYPE_ARRAY
-                    };
-                }
+                texturelist.items[texturelist.count++] = (gltextureitem_t){
+                    .tex_id = material->internal.directional_light.shadowmap_tex_id,
+                    .is_srgb = false,
+                    .binding_id = ECS_RESERVED_TEXTURE_SLOT_SHADOWMAP_IDX,
+                    .type = GL_TEXTURE_TYPE_ARRAY
+                };
             }
 
             renderqueue_pass_command(
