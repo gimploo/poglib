@@ -5,12 +5,20 @@
 #include "poglib/ecs/component.h"
 #include "poglib/ecs/component/material_uniform_resolver.h"
 #include "poglib/external/cglm/struct/cam.h"
+#include "poglib/gfx/gl/types.h"
 #include "poglib/poggen.h"
 
 //TODO: limit how many times this is ran, since if the scene only includes static meshes and the player
 //not moving, doing this once is enough - i think.
 //also due to the size limit of how much it covers it also needs to get updated too to cover areas that 
 //were not covered before relative to the player position
+
+INTERNAL f32 calculate_plane_value_for_cascade_splits_at_index(const f32 default_nearplane, const f32 default_farplane, const u8 index)
+{
+    const u8 CASCADE_COUNT = DIRECTIONAL_SHADOW_MAP_COUNT;
+    const f32 p = (f32)index / (f32)CASCADE_COUNT;
+    return glm_lerp(default_nearplane, default_farplane, p);
+}
 
 void ecs_system_directional_light(ecs_componentmanager_t *const cmp_manager, const ecs_system_ctx_t ctx)
 {
@@ -19,7 +27,7 @@ void ecs_system_directional_light(ecs_componentmanager_t *const cmp_manager, con
 
     if (!ctx.renderqueue->buckets.len) return;
 
-    GL_CHECK(glViewport(0, 0, SHADOW_WIDTH, SHADOW_HEIGHT));
+    GL_CHECK(glViewport(0, 0, SHADOW_RESOLUTION, SHADOW_RESOLUTION));
     GL_CHECK(glBindFramebuffer(GL_FRAMEBUFFER, ctx.fbo.id));
 
     slot_iterator(pool, iter)
@@ -31,35 +39,80 @@ void ecs_system_directional_light(ecs_componentmanager_t *const cmp_manager, con
         tranform_ndc2uv       = glms_translate(tranform_ndc2uv, (vec3s){{0.5f, 0.5f, 0.5f}});
         tranform_ndc2uv       = glms_scale(tranform_ndc2uv, (vec3s){{0.5f, 0.5f, 0.5f}});
 
-        ecs_component_transform_t *transform = ecs_componentmanager__internal__query_components(
-            cmp_manager, entry->entity_id, ECS_CMP_TRANSFORM
-        ).entity_cmp_data[ECS_CMP_TRANSFORM_IDX];
+        vec3s sphere_centers[DIRECTIONAL_SHADOW_MAP_COUNT]  = {0};
+        f32 sphere_radiuss[DIRECTIONAL_SHADOW_MAP_COUNT]    = {0};
 
-        transform->position.y = directional_light->radius;
-        transform->position.x += directional_light->radius;
-        transform->position.z += directional_light->radius;
-
-        const f32 near_z = 0.1f;
-        const f32 far_z = 1000.0f;
-        const f32 extent = 40.f;
-
-        //TODO: figuring out how to split the orthos nicely to complete CSM implementation
-
-        mat4s ortho_projections[3] = {
-            glms_ortho(-extent, extent, -extent, extent, near_z, far_z),
-            glms_ortho(-extent, extent, -extent, extent, near_z, far_z),
-            glms_ortho(-extent, extent, -extent, extent, near_z, far_z),
-        };
-
-        for (u8 tex_idx = 0; tex_idx < 3; tex_idx++)
+        for (u8 sphere_idx = 0; sphere_idx < DIRECTIONAL_SHADOW_MAP_COUNT; sphere_idx++)
         {
+            const f32 near_z    = 1.0f;
+            const f32 far_z     = 80.0f;
+            const f32 cascadesplit_near_plane   = calculate_plane_value_for_cascade_splits_at_index(near_z, far_z, sphere_idx);
+            const f32 cascadesplit_far_plane    = calculate_plane_value_for_cascade_splits_at_index(near_z, far_z, sphere_idx + 1);
+
+            const matrix4f_t cam_perspective = glms_perspective(
+                glm_rad(45), 
+                global_engine->handle.app->window.aspect_ratio, 
+                cascadesplit_near_plane,
+                cascadesplit_far_plane
+            );
+
+            const mat4s cam_view    = glcamera_getview(ctx.active_camera);
+            const mat4s ndc2wp      = glms_mat4_inv(glms_mat4_mul(cam_perspective, cam_view));
+            const vec4s ndc_corners[8] = {
+               (vec4s) { -1,-1,-1, 1 },
+               (vec4s) {  1, 1,-1, 1 },
+               (vec4s) {  1,-1,-1, 1 },
+               (vec4s) { -1, 1,-1, 1 },
+
+               (vec4s) { -1,-1, 1, 1 },
+               (vec4s) {  1, 1, 1, 1 },
+               (vec4s) {  1,-1, 1, 1 },
+               (vec4s) { -1, 1, 1, 1 },
+            };
+
+            vec4s corner_wp[8]  = {0};
+            vec3s center_of_box = {0};
+
+            for (u8 corner_idx = 0; corner_idx < 8; corner_idx++)
+            {
+                corner_wp[corner_idx] = glms_mat4_mulv(ndc2wp, ndc_corners[corner_idx]);
+                corner_wp[corner_idx] = glms_vec4_scale(corner_wp[corner_idx], 1.f / corner_wp[corner_idx].w);
+
+                center_of_box = glms_vec3_add(center_of_box, glms_vec3(corner_wp[corner_idx]));
+            }
+            center_of_box = glms_vec3_scale(center_of_box, 1.0f / 8.0f);
+
+            f32 radius = 0.0f;
+            for (u8 corner_idx = 0; corner_idx < 8; corner_idx++)
+                radius = fmaxf(
+                    glms_vec3_distance(
+                        center_of_box, 
+                        glms_vec3(corner_wp[corner_idx])
+                    ),
+                    radius
+                );
+
+            const f32 scale = 10.f;
+            sphere_centers[sphere_idx] = glms_vec3_add(center_of_box, glms_vec3_scale(ctx.active_camera->direction.front, scale * sphere_idx));
+            sphere_radiuss[sphere_idx] = radius;
+
+            const f32 texel_size = (2.f * sphere_radiuss[sphere_idx]) / SHADOW_RESOLUTION;
+            //sphere_centers[sphere_idx].x = floorf(sphere_centers[sphere_idx].x * texel_size) / texel_size;
+            //sphere_centers[sphere_idx].y = floorf(sphere_centers[sphere_idx].y * texel_size) / texel_size;
+        }
+
+        for (u8 tex_idx = 0; tex_idx < DIRECTIONAL_SHADOW_MAP_COUNT; tex_idx++)
+        {
+            const f32 sphere_radius = sphere_radiuss[tex_idx];
+            const mat4s ortho_projection = glms_ortho(-sphere_radius, sphere_radius, -sphere_radius, sphere_radius, -sphere_radius * 10.f, sphere_radius);
+
             GL_CHECK(glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, directional_light->internal.shadow_texid, 0, tex_idx));
             ASSERT(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE);
             GL_CHECK(glClear(GL_DEPTH_BUFFER_BIT));
 
-            const vec3s light_position      = transform->position;
+            const vec3s light_position      = glms_vec3_add(sphere_centers[tex_idx], glms_vec3_negate(directional_light->direction));
             const mat4s lightview           = glms_look(light_position, directional_light->direction, AXIS.y); 
-            const mat4s lightclipspace      = glms_mat4_mul(ortho_projections[tex_idx], lightview);
+            const mat4s lightclipspace      = glms_mat4_mul(ortho_projection, lightview);
 
             directional_light->internal.shadowmap_matrix[tex_idx] = glms_mat4_mul(tranform_ndc2uv, lightclipspace);
 
@@ -80,20 +133,6 @@ void ecs_system_directional_light(ecs_componentmanager_t *const cmp_manager, con
             //    };
             //    #endif
 
-
-            //GL_CHECK(glEnable(GL_POLYGON_OFFSET_FILL));
-
-            //NOTE: Practical Rule of Thumb for Values
-            //---
-            //* (1.0f, 1.0f) to (2.0f, 4.0f): Standard starting range for typical 24-bit or 32-bit floating-point depth maps (GL_DEPTH_COMPONENT24 or GL_DEPTH_COMPONENT32F).
-            //* If you see Peter Panning (shadows detaching from the base of objects): Your offsets are too high. Reduce units down to 1.0f or 2.0f.
-            //* If you see Shadow Acne (stitching/stripes across geometry): Your offsets are too low. Increase factor to 2.5f or 3.0f for sloped surfaces.
-            //ex -  slope_factor = 2.0, units = 4.0 (adjust based on scene scale)
-            //
-            //const f32 factor = 1.0f; 
-            //const f32 units = 1.0f;
-            //GL_CHECK(glPolygonOffset(factor, units));
-
             renderqueue_dispatch_depthpass(
                 ctx.renderqueue, 
                 true, 
@@ -102,7 +141,7 @@ void ecs_system_directional_light(ecs_componentmanager_t *const cmp_manager, con
                     .data = {
                         [0] = {
                             .name = ECS_UNIFORM_SUPPORTED_NAME_LOOKUP[ECS_UNIFORM_CAMERA_PROJECTION],
-                            .value.mat4 = ortho_projections[tex_idx]
+                            .value.mat4 = ortho_projection
                         },
                         [1] = {
                             .name = ECS_UNIFORM_SUPPORTED_NAME_LOOKUP[ECS_UNIFORM_CAMERA_VIEW],
@@ -113,7 +152,6 @@ void ecs_system_directional_light(ecs_componentmanager_t *const cmp_manager, con
                     }
                 }
             );
-            //GL_CHECK(glDisable(GL_POLYGON_OFFSET_FILL));
         }
     }
 

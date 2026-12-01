@@ -3,7 +3,7 @@
 
 void gl_directional_light_shadow_texture_init(ecs_component_directional_light_t *self)
 {
-    const u32 shadowmap_count = 3;
+    const u32 shadowmap_count = DIRECTIONAL_SHADOW_MAP_COUNT;
     u32 tex_id;
     GL_CHECK(glGenTextures(1, &tex_id));
     GL_CHECK(glBindTexture(GL_TEXTURE_2D_ARRAY, tex_id));
@@ -11,8 +11,8 @@ void gl_directional_light_shadow_texture_init(ecs_component_directional_light_t 
         GL_TEXTURE_2D_ARRAY, 
         0, 
         GL_DEPTH_COMPONENT24,
-        SHADOW_WIDTH,
-        SHADOW_HEIGHT,
+        SHADOW_RESOLUTION,
+        SHADOW_RESOLUTION,
         shadowmap_count,
         0,
         GL_DEPTH_COMPONENT,

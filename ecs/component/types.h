@@ -268,8 +268,8 @@ struct ecs_component_light_t {
 
 /* =========================== DIRECTIONAL LIGHT ================================== */
 
-const u32 SHADOW_WIDTH = 1920;
-const u32 SHADOW_HEIGHT = 1080;
+const u32 SHADOW_RESOLUTION  = 1920;
+#define DIRECTIONAL_SHADOW_MAP_COUNT 3
 
 typedef struct ecs_component_directional_light_t  ecs_component_directional_light_t;
 struct ecs_component_directional_light_t {
@@ -279,7 +279,7 @@ struct ecs_component_directional_light_t {
     struct {
         //NOTE: CSM (cascaded shadow maps)
         u32     shadow_texid;
-        mat4s   shadowmap_matrix[3];
+        mat4s   shadowmap_matrix[DIRECTIONAL_SHADOW_MAP_COUNT];
     } internal;
 };
 
