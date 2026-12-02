@@ -62,7 +62,6 @@ void ecs_system_render_model(ecs_componentmanager_t *const cmp_manager, const ec
 
                 texturelist.items[texturelist.count++] = (gltextureitem_t){
                     .tex_id = material->internal.directional_light.shadowmap_tex_id,
-                    .is_srgb = false,
                     .binding_id = ECS_RESERVED_TEXTURE_SLOT_SHADOWMAP_IDX,
                     .type = GL_TEXTURE_TYPE_ARRAY
                 };

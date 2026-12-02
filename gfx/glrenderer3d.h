@@ -37,6 +37,8 @@ typedef struct {
     bool is_wireframe; //default false
     bool allow_empty_vtx_buffer; //default to false
     bool disable_depth_buffer;
+    bool enable_gamma_correction;
+
     struct {
         bool enable;
         u32 count;
@@ -104,6 +106,7 @@ void glrenderer3d_draw(const glrendererconfig_t config)
     ASSERT(config.calls.count > 0);
     for (u8 call_idx = 0; call_idx < config.calls.count; call_idx++)
     {
+
         bool is_idx_null = config.calls.call[call_idx].idx.data ? false : true;
         const bool enable_instancing = config.calls.call[call_idx].instancing.enable;
 
@@ -192,6 +195,12 @@ void glrenderer3d_draw(const glrendererconfig_t config)
                 config.calls.call[call_idx].attrs.attr[attr_idx].vbo_chunk_index); 
         }
 
+        if (config.calls.call[call_idx].enable_gamma_correction) {
+            GL_CHECK(glEnable(GL_FRAMEBUFFER_SRGB));
+        } else {
+            GL_CHECK(glDisable(GL_FRAMEBUFFER_SRGB));
+        }
+
         // Shader
         ASSERT(config.calls.call[call_idx].shader_config.shader);
         glshader_bind(config.calls.call[call_idx].shader_config.shader); 
@@ -210,13 +219,10 @@ void glrenderer3d_draw(const glrendererconfig_t config)
                 case GL_TEXTURE_TYPE_DEFAULT:
                     gltexture2d_bind(
                         config.calls.call[call_idx].textures.items[txt_idx].tex_id, 
-                        config.calls.call[call_idx].textures.items[txt_idx].binding_id,
-                        config.calls.call[call_idx].textures.items[txt_idx].is_srgb
+                        config.calls.call[call_idx].textures.items[txt_idx].binding_id
                     );
                 break;
                 case GL_TEXTURE_TYPE_ARRAY:
-                    if (config.calls.call[call_idx].textures.items[txt_idx].is_srgb) 
-                        GL_CHECK(glEnable(GL_FRAMEBUFFER_SRGB));
                     GL_CHECK(glActiveTexture(GL_TEXTURE0 + config.calls.call[call_idx].textures.items[txt_idx].binding_id));
                     GL_CHECK(glBindTexture(GL_TEXTURE_2D_ARRAY, config.calls.call[call_idx].textures.items[txt_idx].tex_id));
                 break;

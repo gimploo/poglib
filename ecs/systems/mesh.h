@@ -76,7 +76,6 @@ void ecs_system_render_mesh(ecs_componentmanager_t *const cmp_manager, const ecs
             texturelist.items[texturelist.count++] = (gltextureitem_t){
                 .type = GL_TEXTURE_TYPE_DEFAULT,
                 .tex_id = atlas->texture.id,
-                .is_srgb = atlas->texture.is_srgb,
             };
         }
 
@@ -94,7 +93,6 @@ void ecs_system_render_mesh(ecs_componentmanager_t *const cmp_manager, const ecs
 
             texturelist.items[texturelist.count++] = (gltextureitem_t){
                 .tex_id = material->internal.directional_light.shadowmap_tex_id,
-                .is_srgb = false,
                 .binding_id = ECS_RESERVED_TEXTURE_SLOT_SHADOWMAP_IDX,
                 .type = GL_TEXTURE_TYPE_ARRAY
             };

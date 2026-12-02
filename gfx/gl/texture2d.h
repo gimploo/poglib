@@ -19,7 +19,6 @@ typedef struct gltexture2d_t {
     const u8        *buf;
     u32             width;
     u32             height;
-    bool            is_srgb;
 
 } gltexture2d_t;
 
@@ -39,7 +38,7 @@ gltexture2d_t        gltexture2d_empty_init(u32 width, u32 height);
 gltexture2d_t        gltexture2d_load_from_file(const char *filepath);
 void                 gltexture2d_destroy(const gltexture2d_t *texture);
 bool                 gltexture2d_is_same(const gltexture2d_t *const texture1, const gltexture2d_t *const texture2);
-void                 gltexture2d_bind(const u32 tex_id, const u32 slot_idx, bool is_srgb);
+void                 gltexture2d_bind(const u32 tex_id, const u32 slot_idx);
 void                 gltexture2d_unbind(void);
 void                 gltexture2d_dump(const gltexture2d_t *texture);
 
@@ -48,9 +47,8 @@ void                 gltexture2d_dump(const gltexture2d_t *texture);
  // Implementation
 ------------------------------------------------------*/
 
-void gltexture2d_bind(const u32 tex_id, const u32 slot_idx, bool is_srgb)
+void gltexture2d_bind(const u32 tex_id, const u32 slot_idx)
 {
-    if (is_srgb) GL_CHECK(glEnable(GL_FRAMEBUFFER_SRGB));
     GL_CHECK(glActiveTexture(GL_TEXTURE0 + (slot_idx)));
     GL_CHECK(glBindTexture(GL_TEXTURE_2D, (tex_id)));
 }
@@ -253,7 +251,6 @@ gltexture2d_t gltexture2d_load_from_pixels_init(
         .buf        = NULL,
         .width      = width,
         .height     = height,
-        .is_srgb    = is_srgb
     };
 
     return o;
@@ -315,7 +312,6 @@ gltexture2d_t gltexture2d_embedded_init(
         .buf        = NULL,
         .width      = width,
         .height     = height,
-        .is_srgb    = is_srgb
     };
 
     return o;

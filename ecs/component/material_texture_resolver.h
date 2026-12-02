@@ -35,11 +35,9 @@ gltexturelist_t ecs_material_get_texturelist_for_mesh(const ecs_component_materi
         );
 
         u32 tex_id = 0;
-        u32 is_srgb = true;
 
         if (texture) {
             tex_id = texture->id;
-            is_srgb = texture->is_srgb;
         }
 
         texturelist = (gltexturelist_t){
@@ -47,7 +45,6 @@ gltexturelist_t ecs_material_get_texturelist_for_mesh(const ecs_component_materi
             .items = {
                 [0] = (gltextureitem_t){
                     .tex_id = tex_id,
-                    .is_srgb = is_srgb,
                     .binding_id = ECS_RESERVED_TEXTURE_SLOT_COUNT, 
                 }
             }

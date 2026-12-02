@@ -287,10 +287,14 @@ INTERNAL void renderqueue__internal__dispatch(renderqueue_t *const self, const b
 
         if (is_depth_pass) {
 
+            GL_CHECK(glDisable(GL_FRAMEBUFFER_SRGB));
             GL_CHECK(glEnable(GL_CULL_FACE));
             GL_CHECK(glCullFace(GL_FRONT));
 
         } else {
+
+            GL_CHECK(glEnable(GL_FRAMEBUFFER_SRGB));
+
             if (first_command->disable_backface_culling) {
 
                 GL_CHECK(glDisable(GL_CULL_FACE));
@@ -312,6 +316,7 @@ INTERNAL void renderqueue__internal__dispatch(renderqueue_t *const self, const b
             renderqueue__internal__draw_triangles(bucket);
             continue;
         }
+
 
 
         ASSERT(first_command->vtx.data.primitive->vao_id);
@@ -344,14 +349,12 @@ INTERNAL void renderqueue__internal__dispatch(renderqueue_t *const self, const b
                         GL_CHECK(glBindTexture(GL_TEXTURE_CUBE_MAP, item->tex_id));
                     break;
                     case GL_TEXTURE_TYPE_ARRAY:
-                        if (item->is_srgb) GL_CHECK(glEnable(GL_FRAMEBUFFER_SRGB));
                         texture_binding_ids[tex_idx].tex_idx = item->binding_id;
                         texture_binding_ids[tex_idx].is_array = true;
                         GL_CHECK(glActiveTexture(GL_TEXTURE0 + item->binding_id));
                         GL_CHECK(glBindTexture(GL_TEXTURE_2D_ARRAY, item->tex_id));
                     break;
                     default:
-                        if (item->is_srgb) GL_CHECK(glEnable(GL_FRAMEBUFFER_SRGB));
                         texture_binding_ids[tex_idx].tex_idx = item->binding_id;
                         GL_CHECK(glActiveTexture(GL_TEXTURE0 + item->binding_id));
                         GL_CHECK(glBindTexture(GL_TEXTURE_2D, item->tex_id));
@@ -406,7 +409,6 @@ INTERNAL void renderqueue__internal__dispatch(renderqueue_t *const self, const b
             }
         }
         GL_CHECK(glBindVertexArray(0));
-        GL_CHECK(glDisable(GL_FRAMEBUFFER_SRGB));
     }
     glinstancebuffer_unbind(&self->internal.instancebuffer);
 }

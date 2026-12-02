@@ -617,7 +617,6 @@ void workbench_render_marker(
                     [0] = (gltextureitem_t){
                         .type = GL_TEXTURE_TYPE_DEFAULT,
                         .tex_id = atlas->texture.id,
-                        .is_srgb = atlas->texture.is_srgb
                     }
                 }
             },

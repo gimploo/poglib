@@ -622,6 +622,7 @@ void gui_render(gui_t *const self, const bool render_as_wireframe)
             .count = 1,
             .call = {
                [0] = {
+                    .enable_gamma_correction = false,
                     .is_wireframe = render_as_wireframe,
                     .disable_depth_buffer = true,
                     .instancing = {

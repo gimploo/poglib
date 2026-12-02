@@ -14,7 +14,6 @@ typedef struct {
     u32             tex_id;
     gltexturetype   type; 
     u8              binding_id;
-    bool            is_srgb;
 } gltextureitem_t;
 
 typedef struct {

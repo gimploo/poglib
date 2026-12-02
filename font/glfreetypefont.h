@@ -378,7 +378,6 @@ glrendercall_t glfreetypefont_get_renderconfig(glfreetypefont_t *self, buffer_t 
                 [0] = {
                     .type = GL_TEXTURE_TYPE_DEFAULT,
                     .tex_id = self->texture.id,
-                    .is_srgb = self->texture.is_srgb,
                 },
             }
         }, 
