@@ -295,36 +295,10 @@ void assetmanager_destroy(assetmanager_t *const self)
     arena_destroy(self->arena);
 }
 
-#ifdef __APPLE__
-/* macOS caps GL at 4.1 core, so any shader stored with a 4.2+ GLSL version must be
-   swapped for its pre-built 410 variant. Save files reference the base versions,
-   so this remaps them centrally (workbench/collision-scene already pass the .410 files). */
-INTERNAL str_t assetmanager__internal__macos_shader_variant(assetmanager_t *const self, const str_t filepath, const char *const base_name, const char *const variant_name) {
-    const u32 base_len = (u32)strlen(base_name);
-    const u32 varn_len = (u32)strlen(variant_name);
-
-    if (filepath.len < base_len) return filepath;
-    if (memcmp(filepath.data + filepath.len - base_len, base_name, base_len) != 0) return filepath;
-
-    char buffer[1024];
-    ASSERT((filepath.len - base_len + varn_len + 1) <= ARRAY_LEN(buffer));
-
-    const u32 prefix_len = filepath.len - base_len;
-    memcpy(buffer, filepath.data, prefix_len);
-    memcpy(buffer + prefix_len, variant_name, varn_len);
-    buffer[prefix_len + varn_len] = '\0';
-
-    return str_clone(str_from_cstr(buffer, prefix_len + varn_len), self->arena);
-}
-#endif
-
 u32 assetmanager_load_glsl_shader(assetmanager_t *const self, const str_t vtx_filepath, const str_t frag_filepath, const gluniform_registry_t registry) 
 {
-#ifdef __APPLE__
-    str_t resolved_vtx = assetmanager__internal__macos_shader_variant(self, vtx_filepath, "instance-vtx.glsl", "instance-vtx.410.glsl");
-#else
     const str_t resolved_vtx = vtx_filepath;
-#endif
+
     hashtable_iterator(&self->assetmaps[ASSET_TYPE_GLSL_SHADER], iter)
     {
         const hashtable_entry_t *const table_entry = (hashtable_entry_t *)iter;

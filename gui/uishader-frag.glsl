@@ -12,7 +12,6 @@ in float v_image_texture_idx;
 layout(binding = 0) uniform sampler2D fontTexture;
 layout(binding = 1) uniform sampler2DArray textures;
 
-
 void main()
 {
     if (v_is_text > 0.5) {

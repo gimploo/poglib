@@ -11,12 +11,17 @@
 // (it also runs automatically as part of `build.sh`/`build.bat`) to get warned
 // about any GL 4.2+ API / GLSL feature that would break the macOS build.
 
-#if defined(__APPLE__) && defined(__MACH__)
-    #define POGLIB_GL_CONTEXT_MAJOR_VERSION 4
-    #define POGLIB_GL_CONTEXT_MINOR_VERSION 1
-    #define POGLIB_GLSL_VERSION_PREFIX      "#version 410 core\n"
+#if defined(__linux__) || defined(_WIN64)
+    #define MODERN_OPENGL_SUPPORTED_PLATFORM    1
+    #define POGLIB_GL_CONTEXT_MAJOR_VERSION     4
+    #define POGLIB_GL_CONTEXT_MINOR_VERSION     6
+#elif defined(__APPLE__)
+    #define MODERN_OPENGL_SUPPORTED_PLATFORM    0
+    #define POGLIB_GL_CONTEXT_MAJOR_VERSION     4
+    #define POGLIB_GL_CONTEXT_MINOR_VERSION     1
 #else
-    #define POGLIB_GL_CONTEXT_MAJOR_VERSION 4
-    #define POGLIB_GL_CONTEXT_MINOR_VERSION 6
-    #define POGLIB_GLSL_VERSION_PREFIX      "#version 460 core\n"
+    #define MODERN_OPENGL_SUPPORTED_PLATFORM    0
+    #define POGLIB_GL_CONTEXT_MAJOR_VERSION     4
+    #define POGLIB_GL_CONTEXT_MINOR_VERSION     1
 #endif
+

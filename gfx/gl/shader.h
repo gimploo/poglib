@@ -1,6 +1,6 @@
 #pragma once
-#include "common.h"
 #include "glconfig.h"
+#include "common.h"
 #include "poglib/basic/arena.h"
 #include "poglib/basic/ds/hashtable.h"
 #include "poglib/basic/runtime-ctx.h"
@@ -75,56 +75,6 @@ typedef struct {
 
 } glshader_t;
 
-
-const char * const DEFAULT_VSHADER = 
-    POGLIB_GLSL_VERSION_PREFIX
-    "layout (location = 0) in vec3 v_pos;\n"
-    "layout (location = 1) in vec4 v_color;\n"
-    "layout (location = 2) in vec2 v_tex_coord;\n"
-    "\n"
-    "out vec4 color;\n"
-    "out vec2 tex_coord;\n"
-    "\n"
-    "void main()\n"
-    "{\n"
-        "gl_Position = vec4(v_pos, 1.0f);\n"
-        "color = v_color;\n"
-        "tex_coord = v_tex_coord;\n"
-    "}";
-
-const char * const DEFAULT_FSHADER = 
-    POGLIB_GLSL_VERSION_PREFIX
-    "in vec4 color;\n"
-    "in vec2 tex_coord;\n"
-    "\n"
-    "uniform sampler2D u_texture01;\n"
-    "\n"
-    "out vec4 FragColor;\n"
-    "\n"
-    "void main()\n"
-    "{\n"
-        "FragColor = \n"
-        "   texture(u_texture01, tex_coord) * color;\n"
-        "\n"
-    "}";
-
-const char * const DEFAULT_SIMPLE_SHAPES_VSHADER = 
-    POGLIB_GLSL_VERSION_PREFIX
-    "layout (location = 0) in vec3 v_pos;\n"
-    "layout (location = 1) in vec4 v_uv;\n"
-    "layout (location = 2) in vec2 v_normals;\n"
-    "\n"
-    "out vec4 color;\n"
-    "out vec2 tex_coord;\n"
-    "\n"
-    "void main()\n"
-    "{\n"
-        "gl_Position = vec4(v_pos, 1.0f);\n"
-        "color = v_color;\n"
-        "tex_coord = v_tex_coord;\n"
-    "}";
-
-#define         glshader_default_init(...)                                      glshader_from_cstr_init(DEFAULT_VSHADER, DEFAULT_FSHADER)
 
 glshader_t              glshader_init(const str_t vtxpath, const str_t fgpath, const gluniform_registry_t uniforms, arena_t *const arena);
 
@@ -226,7 +176,7 @@ bool glshader_compile_shader_from_buffer(glshader_t *shader, const char *vs_code
 
     shader->id = shaderProgram;
 
-#ifdef __APPLE__
+#if !MODERN_OPENGL_SUPPORTED_PLATFORM
     // macOS (GL 4.1): the 410 shader variants cannot use
     // `layout(binding = ...)` on samplers (that needs
     // GL_ARB_shading_language_420pack), so their sampler uniforms default to
@@ -236,16 +186,18 @@ bool glshader_compile_shader_from_buffer(glshader_t *shader, const char *vs_code
     // same order (base texture -> unit 0, shadow maps -> unit 1+).
     {
         static const struct { const char *name; i32 unit; } sampler_units[] = {
-            { "texture1",         0 },
-            { "shadowmap",        1 },
+            { "texture1",         1 },
+            { "shadowmaps",        0 },
             { "prototypeTexture", 0 },
             { "fontTexture",      0 },
             { "skybox",           0 },
+            { "textures",         1 },
         };
 
         GL_CHECK(glUseProgram(shaderProgram));
         for (u32 sampler_idx = 0; sampler_idx < ARRAY_LEN(sampler_units); sampler_idx++) {
-            const i32 location = glGetUniformLocation(shaderProgram, sampler_units[sampler_idx].name);
+            i32 location; 
+            GL_CHECK(location = glGetUniformLocation(shaderProgram, sampler_units[sampler_idx].name));
             if (location >= 0) {
                 GL_CHECK(glUniform1i(location, sampler_units[sampler_idx].unit));
             }

@@ -216,13 +216,13 @@ workbench_t * workbench_init(arena_t *const arena)
         .primitives = {
             .mesh_shader_id = assetmanager_load_glsl_shader(
                 assetmanager,
-#ifdef __APPLE__
-                str(POGLIB_ROOT_DIR"/pipeline/render/shader/instance-vtx.410.glsl"),
-                str(POGLIB_ROOT_DIR"/pipeline/render/shader/instance-frag.410.glsl"),
-#else
+            #if MODERN_OPENGL_SUPPORTED_PLATFORM
                 str(POGLIB_ROOT_DIR"/pipeline/render/shader/instance-vtx.glsl"),
                 str(POGLIB_ROOT_DIR"/pipeline/render/shader/instance-frag.glsl"),
-#endif
+            #else
+                str(POGLIB_ROOT_DIR"/pipeline/render/shader/instance-vtx.410.glsl"),
+                str(POGLIB_ROOT_DIR"/pipeline/render/shader/instance-frag.410.glsl"),
+            #endif
                 (gluniform_registry_t){ 
                     .count = 3,
                     .data = {

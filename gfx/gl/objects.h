@@ -85,10 +85,10 @@ void vbo_destroy(const vbo_t *obj)
 
     GL_LOG("VBO `%i` deleted", obj->id);
     GL_CHECK(glDeleteBuffers(1, &obj->id));
-#ifdef __APPLE__
-    // macOS (GL 4.1) dynamic VBOs own a CPU shadow buffer instead of a
-    // persistently mapped GPU pointer.
-    free(obj->internals.mapped_ptr);
+
+#if !MODERN_OPENGL_SUPPORTED_PLATFORM
+    if (obj->internals.mapped_ptr)
+        free(obj->internals.mapped_ptr);
 #endif
 }
 
@@ -146,7 +146,7 @@ vbo_t vbo_init(const vbo_config_t config)
     GL_CHECK(glGenBuffers(1, &vbo_id)); 
     GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, vbo_id));
 
-#ifdef __APPLE__
+#if !MODERN_OPENGL_SUPPORTED_PLATFORM
     // macOS (GL 4.1): glBufferStorage + persistent mapping is 4.4-only.
     // Use mutable storage and keep a CPU shadow buffer instead; the shadow is
     // uploaded explicitly when the mesh changes (see

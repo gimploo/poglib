@@ -610,16 +610,11 @@ void gui_render(gui_t *const self, const bool render_as_wireframe)
         }
     };
 
-#if MODERN_OPENGL_SUPPORTED_PLATFORM
-    //NOTE: since Opengl 4.1 dont have layout(binding = xx) feature for textures, disabling this feature on mac
-    //since i would need to hold the uniform name for the texture to have cross comp working - which is a hassle
     memcpy(
         &texturelist.items[1],
         &self->additional_supplied_textures.items,
         sizeof(gltextureitem_t) * (ARRAY_LEN(self->additional_supplied_textures.items) - gui_reserved_texture_count)
     );
-#endif
-
 
     //NOTE: render starts here
     glrenderer3d_draw((glrendererconfig_t) {

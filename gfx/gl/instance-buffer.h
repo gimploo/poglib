@@ -30,7 +30,7 @@ void glinstancebuffer_bind(glinstancebuffer_t * const self, const u32 offset, co
     ASSERT(size > 0);
     ASSERT(self);
 
-#ifdef __APPLE__
+#if !MODERN_OPENGL_SUPPORTED_PLATFORM
     // macOS (GL 4.1): no persistent SSBO mapping. Expose the per-instance
     // vertex attributes (locations 5..9) for the buffer staged in
     // glinstancebuffer_push. The actual upload is deferred to
@@ -86,7 +86,7 @@ void glinstancebuffer_upload(glinstancebuffer_t * const self)
 {
     ASSERT(self);
 
-#ifdef __APPLE__
+#if !MODERN_OPENGL_SUPPORTED_PLATFORM
     // One small upload per frame for everything staged by
     // glinstancebuffer_push this frame (see glinstancebuffer_bind).
     GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, self->ssbo_ids[self->active_index]));
@@ -108,7 +108,7 @@ glinstancebuffer_t glinstancebuffer_init(const u32 capacity)
 
     for (u8 i = 0; i < INSTANCE_BUFFER_COUNT; i++)
     {
-#ifdef __APPLE__
+#if !MODERN_OPENGL_SUPPORTED_PLATFORM
         // macOS (GL 4.1): glBufferStorage + persistent mapping is 4.4-only.
         // Keep a CPU scratch copy and upload it in glinstancebuffer_bind.
         GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, buf.ssbo_ids[i]));
@@ -126,7 +126,7 @@ glinstancebuffer_t glinstancebuffer_init(const u32 capacity)
 #endif
     }
 
-#ifdef __APPLE__
+#if !MODERN_OPENGL_SUPPORTED_PLATFORM
     GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, 0));
 #else
     GL_CHECK(glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0));
@@ -142,7 +142,7 @@ void glinstancebuffer_unbind(glinstancebuffer_t * const self)
 
     self->internal.current_offset = 0;
     self->active_index = (self->active_index + 1) % INSTANCE_BUFFER_COUNT;
-#ifdef __APPLE__
+#if !MODERN_OPENGL_SUPPORTED_PLATFORM
     GL_CHECK(glBindBuffer(GL_ARRAY_BUFFER, 0));
 #else
     GL_CHECK(glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0));
@@ -175,7 +175,7 @@ void glinstancebuffer_destroy(glinstancebuffer_t * const self)
             self->fences[i] = NULL;
         }
 
-#ifdef __APPLE__
+#if !MODERN_OPENGL_SUPPORTED_PLATFORM
         free(self->mem_offsets[i]);
         self->mem_offsets[i] = NULL;
 #else
