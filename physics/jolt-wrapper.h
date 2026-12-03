@@ -307,9 +307,9 @@ void joltphysics_start_simulation(joltphysics_t *self)
     JPH_PhysicsSystem_SetPhysicsSettings(
         self->physics_system, 
         &(JPH_PhysicsSettings) {
-            .numVelocitySteps       = 20,
-            .numPositionSteps       = 20,
-            .allowSleeping          = false,
+            .numVelocitySteps       = 10,
+            .numPositionSteps       = 2,
+            .allowSleeping          = true,
             .baumgarte              = 0.001f,
             .penetrationSlop        = 0.005f,
             .maxPenetrationDistance = 1.0f,

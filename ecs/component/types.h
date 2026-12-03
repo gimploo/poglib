@@ -24,6 +24,7 @@ typedef enum {
     ECS_CMP_POINT_LIGHT_IDX         = 8, 
     ECS_CMP_ANIMATION_IDX           = 9, 
     ECS_CMP_DIRECTIONAL_LIGHT_IDX   = 10,
+    ECS_CMP_CUSTOM_TAGS_IDX          = 11,
     ECS_CMP_COUNT
 
 } ecs_component_storage_index;
@@ -41,6 +42,7 @@ typedef enum {
     ECS_CMP_POINT_LIGHT         = 1 << ECS_CMP_POINT_LIGHT_IDX,
     ECS_CMP_ANIMATION           = 1 << ECS_CMP_ANIMATION_IDX,
     ECS_CMP_DIRECTIONAL_LIGHT   = 1 << ECS_CMP_DIRECTIONAL_LIGHT_IDX,
+    ECS_CMP_CUSTOM_TAGS          = 1 << ECS_CMP_CUSTOM_TAGS_IDX
 
 } ecs_component_type;
 
@@ -157,7 +159,7 @@ typedef struct ecs_component_camera_t {
 
 /* =========================== COLLIDERS ================================== */
 
-#define ECS_COLLIDER_MAX_MESH_PER_MODEL 3
+#define ECS_COLLIDER_MAX_MESH_PER_MODEL 4
 
 typedef struct ecs_component_collider_t ecs_component_collider_t;
 typedef struct ecs_collider_jolt_userdata_t ecs_collider_jolt_userdata_t;
@@ -291,6 +293,14 @@ struct ecs_component_animation_t {
     u32 asset_id;
 };
 
+/* ========================== CUSTOM TAGS ============================ */
+
+typedef struct ecs_component_customtags_t ecs_component_customtags_t;
+struct ecs_component_customtags_t {
+
+    u64 bitmask;
+};
+
 /* =========================== MISC ==========================================*/
 
 typedef struct ecs_component_poolentry_t    ecs_component_poolentry_t;  //NOTE: used to iterate over a component pool
@@ -322,6 +332,7 @@ struct ecs_componentbundle_t {
             ecs_component_light_t               light;
             ecs_component_animation_t           animation;
             ecs_component_directional_light_t   directional_light;
+            ecs_component_customtags_t          customtags;
         };
     } component[ECS_CMP_COUNT];
 

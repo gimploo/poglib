@@ -41,6 +41,7 @@ u16 ecs_component__internal_get_componenttype_size(const ecs_component_type type
         case ECS_CMP_POINT_LIGHT:       return sizeof(ecs_component_light_t);
         case ECS_CMP_ANIMATION:         return sizeof(ecs_component_animation_t);
         case ECS_CMP_DIRECTIONAL_LIGHT: return sizeof(ecs_component_directional_light_t);
+        case ECS_CMP_CUSTOM_TAGS:       return sizeof(ecs_component_customtags_t);
         default: eprint("missing component type - not implemented");
     }
 }
@@ -51,7 +52,7 @@ u32 ecs_componentmanager__internal_get_pool_capacity(const ecs_component_type ty
     {
         case ECS_CMP_CAMERA:            return 10;
         case ECS_CMP_POINT_LIGHT:       return ECS_LIGHT_MAX;
-        case ECS_CMP_DIRECTIONAL_LIGHT: return 2;
+        case ECS_CMP_DIRECTIONAL_LIGHT: return 1;
         default:                        return ECS_ENTITY_MAX_COUNT;
     }
 }
