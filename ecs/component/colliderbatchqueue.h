@@ -47,7 +47,6 @@ INTERNAL void colliderbatchqueue__internal__update_jolts_user_data(const ecs_com
 
 INTERNAL void colliderbatchqueue__internal__add_model_shape(ecs_component_collider_t *const collider, stackarena_t *const scratch_arena, arena_t *const persistent_arena)
 {
-    ASSERT(collider->motion_type == JPH_MotionType_Static);
     ASSERT(collider->dim.model.count <= ECS_COLLIDER_MAX_MESH_PER_MODEL);
 
     for (u8 mesh_idx = 0; mesh_idx < collider->dim.model.count; mesh_idx++)
@@ -122,6 +121,22 @@ INTERNAL void colliderbatchqueue__internal__add_model_shape(ecs_component_collid
             collider->object_layer_type
         );
         JPH_BodyCreationSettings_SetIsSensor(body_settings, collider->object_layer_type == POGGEN_RESERVED_OBJECT_LAYER_TYPE);
+
+        if (collider->motion_type == JPH_MotionType_Dynamic || collider->motion_type == JPH_MotionType_Kinematic)
+        {
+            const JPH_MassProperties mp = {
+                .mass = 1.0f,
+                .inertia = (JPH_Mat4){
+                    1.0f, 0.f, 0.f, 0.f,
+                    0.0f, 1.f, 0.f, 0.f,
+                    0.0f, 0.f, 1.f, 0.f,
+                    0.0f, 0.f, 0.f, 1.f
+                },
+            };
+
+            JPH_BodyCreationSettings_SetOverrideMassProperties(body_settings, JPH_OverrideMassProperties_MassAndInertiaProvided);
+            JPH_BodyCreationSettings_SetMassPropertiesOverride(body_settings, &mp);
+        }
 
         collider->body.rigid.body_ids[mesh_idx] = JPH_BodyInterface_CreateAndAddBody(
             global_joltphysics_instance->bodyinterface, 
@@ -391,6 +406,7 @@ void colliderbatchqueue_upload_to_jolt(colliderbatchqueue_t *const self)
                     tris,
                     tri_count
                 );
+
                 JPH_MeshShapeSettings_SetBuildQuality(mesh_settings, JPH_Mesh_Shape_BuildQuality_FavorRuntimePerformance);
                 JPH_MeshShapeSettings_Sanitize(mesh_settings);
                 shape = (JPH_Shape *)JPH_MeshShapeSettings_CreateShape(mesh_settings);
@@ -409,45 +425,61 @@ void colliderbatchqueue_upload_to_jolt(colliderbatchqueue_t *const self)
 
         collider->body.rigid.shapes[0] = shape;
 
-        switch(collider->motion_type) 
-        {
-            case JPH_MotionType_Static:
-            case JPH_MotionType_Dynamic:
-                body_settings = JPH_BodyCreationSettings_Create3(
-                    shape,
-                    (JPH_Vec3 *)&collider->internal.position, 
-                    (JPH_Quat *)&collider->internal.orientation, 
-                    collider->motion_type, 
-                    collider->object_layer_type
-                );
-                ASSERT(body_settings);
-                JPH_BodyCreationSettings_SetIsSensor(body_settings, collider->object_layer_type == POGGEN_RESERVED_OBJECT_LAYER_TYPE);
-                collider->body.rigid.body_ids[0] = JPH_Body_GetID(JPH_BodyInterface_CreateBody(
-                    global_joltphysics_instance->bodyinterface, 
-                    body_settings
-                ));
-                colliderbatchqueue__internal__update_jolts_user_data(collider, 0, self->arena);
-                JPH_BodyCreationSettings_Destroy(body_settings);
-                if (collider->motion_type == JPH_MotionType_Static) {
-                    bulkadd_states_static.body_ids[bulkadd_states_static.count++] = collider->body.rigid.body_ids[0];
-                } else {
-                    bulkadd_states_dynamic.body_ids[bulkadd_states_dynamic.count++] = collider->body.rigid.body_ids[0];
-                }
-            break;
-            case JPH_MotionType_Kinematic:
-                JPH_CharacterVirtualSettings_Init(&settings);
-                settings.base.shape = shape;
-                settings.shapeOffset = (JPH_Vec3){ 0, collider->dim.capsule.half_height + collider->dim.capsule.radius, 0 };
-                settings.characterPadding = 0.2f;
-                collider->body.rigid.kinematicbody = JPH_CharacterVirtual_Create(
-                    &settings,
-                    (JPH_RVec3 *)&collider->internal.position,
-                    (JPH_Quat *) &collider->internal.orientation,
-                    0,
-                    global_joltphysics_instance->physics_system
-                );
-            break;
-            default: eprint("Unknown motion type");
+        if(collider->is_character_controlled) {
+
+            JPH_CharacterVirtualSettings_Init(&settings);
+            settings.base.shape = shape;
+            settings.shapeOffset = (JPH_Vec3){ 0, collider->dim.capsule.half_height + collider->dim.capsule.radius, 0 };
+            settings.characterPadding = 0.2f;
+            collider->body.rigid.kinematicbody = JPH_CharacterVirtual_Create(
+                &settings,
+                (JPH_RVec3 *)&collider->internal.position,
+                (JPH_Quat *) &collider->internal.orientation,
+                0,
+                global_joltphysics_instance->physics_system
+            );
+
+        } else {
+
+            body_settings = JPH_BodyCreationSettings_Create3(
+                shape,
+                (JPH_Vec3 *)&collider->internal.position, 
+                (JPH_Quat *)&collider->internal.orientation, 
+                collider->motion_type, 
+                collider->object_layer_type
+            );
+            ASSERT(body_settings);
+
+            if (collider->motion_type == JPH_MotionType_Dynamic || collider->motion_type == JPH_MotionType_Kinematic)
+            {
+                const JPH_MassProperties mp = {
+                    .mass = 1.0f,
+                    .inertia = (JPH_Mat4){
+                        1.0f, 0.f, 0.f, 0.f,
+                        0.0f, 1.f, 0.f, 0.f,
+                        0.0f, 0.f, 1.f, 0.f,
+                        0.0f, 0.f, 0.f, 1.f
+                    },
+                };
+
+                JPH_BodyCreationSettings_SetOverrideMassProperties(body_settings, JPH_OverrideMassProperties_MassAndInertiaProvided);
+                JPH_BodyCreationSettings_SetMassPropertiesOverride(body_settings, &mp);
+            }
+
+            JPH_BodyCreationSettings_SetIsSensor(body_settings, collider->object_layer_type == POGGEN_RESERVED_OBJECT_LAYER_TYPE);
+            collider->body.rigid.body_ids[0] = JPH_Body_GetID(JPH_BodyInterface_CreateBody(
+                global_joltphysics_instance->bodyinterface, 
+                body_settings
+            ));
+
+            colliderbatchqueue__internal__update_jolts_user_data(collider, 0, self->arena);
+            JPH_BodyCreationSettings_Destroy(body_settings);
+
+            if (collider->motion_type == JPH_MotionType_Static) {
+                bulkadd_states_static.body_ids[bulkadd_states_static.count++] = collider->body.rigid.body_ids[0];
+            } else {
+                bulkadd_states_dynamic.body_ids[bulkadd_states_dynamic.count++] = collider->body.rigid.body_ids[0];
+            }
         }
 
         /*

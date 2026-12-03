@@ -1,6 +1,7 @@
 #pragma once
 #include "../common.h"
 #include "../component/types.h"
+#include "joltc.h"
 #include "poglib/application.h"
 #include "poglib/ecs/systems/simulation.h"
 #include "poglib/physics/jolt-wrapper.h"
@@ -82,7 +83,7 @@ void ecs_system_collider(ecs_componentmanager_t *const cmp_manager, const ecs_sy
 
         //NOTE: when loading the level, theres a chance the player collider is not created yet, so having this 
         //logic fixes the issue since we start in workbench mode before going to play mode
-        if (global_workbench->is_active && collider->motion_type == JPH_MotionType_Kinematic) {
+        if (global_workbench->is_active && collider->motion_type == JPH_MotionType_Kinematic && collider->is_character_controlled) {
             JPH_CharacterVirtual_SetPosition(collider->body.rigid.kinematicbody, (JPH_Vec3 *)&transform->position);
             JPH_CharacterVirtual_SetRotation(collider->body.rigid.kinematicbody, (JPH_Quat *)&transform->orientation);
         }
@@ -92,43 +93,71 @@ void ecs_system_collider(ecs_componentmanager_t *const cmp_manager, const ecs_sy
         switch(collider->motion_type)
         {
             case JPH_MotionType_Kinematic: {
-                ASSERT(collider->body.rigid.kinematicbody);
 
-                JPH_CharacterVirtual_SetRotation(collider->body.rigid.kinematicbody, (JPH_Quat *)&transform->orientation);
-
-                //NOTE: handles gravity on the collider (y axis)
+                if (collider->is_character_controlled) 
                 {
-                    const JPH_GroundState groundstate = JPH_CharacterBase_GetGroundState((JPH_CharacterBase *)collider->body.rigid.kinematicbody);
-                    collider->body.rigid.groundstate = groundstate;
+                    ASSERT(collider->body.rigid.kinematicbody);
+                    JPH_CharacterVirtual_SetRotation(collider->body.rigid.kinematicbody, (JPH_Quat *)&transform->orientation);
 
-                    if (groundstate == JPH_GroundState_OnGround) {
-                        if (transform->velocity.y < -0.1) 
-                            transform->velocity.y = 0.f;
-                    } else {
-                        transform->velocity.y += -9.81f * APPLICATION_UPDATE_FIXED_TIME_STEP;
+                    //NOTE: handles gravity on the collider (y axis)
+                    {
+                        const JPH_GroundState groundstate = JPH_CharacterBase_GetGroundState((JPH_CharacterBase *)collider->body.rigid.kinematicbody);
+                        collider->body.rigid.groundstate = groundstate;
+
+                        if (groundstate == JPH_GroundState_OnGround) {
+                            if (transform->velocity.y < -0.1) 
+                                transform->velocity.y = 0.f;
+                        } else {
+                            transform->velocity.y += -9.81f * APPLICATION_UPDATE_FIXED_TIME_STEP;
+                        }
                     }
+
+                    JPH_CharacterVirtual_SetLinearVelocity(collider->body.rigid.kinematicbody, (JPH_Vec3 *)&transform->velocity);
+
+                    JPH_CharacterVirtual_ExtendedUpdate(
+                        collider->body.rigid.kinematicbody,
+                        APPLICATION_UPDATE_FIXED_TIME_STEP,
+                        &(JPH_ExtendedUpdateSettings){
+                            .stickToFloorStepDown = { 0.f, -0.5f, 0.0f },
+                        },
+                        collider->object_layer_type,
+                        global_joltphysics_instance->physics_system,
+                        NULL,
+                        NULL
+                    );
+
+                    JPH_CharacterVirtual_GetLinearVelocity(collider->body.rigid.kinematicbody, (JPH_Vec3 *)&transform->velocity);
+                    JPH_CharacterVirtual_GetPosition(collider->body.rigid.kinematicbody, (JPH_Vec3 *)&collider->internal.position);
+                    JPH_CharacterVirtual_GetRotation(collider->body.rigid.kinematicbody, (JPH_Quat *)&collider->internal.orientation);
+
+                    transform->orientation  = collider->internal.orientation;
+                    transform->position     = collider->internal.position;
+
+                } else {
+
+                    for (u8 idx = 0; idx < ECS_COLLIDER_MAX_MESH_PER_MODEL; idx++)
+                    {
+                        if (collider->body.rigid.body_ids[idx]) {
+
+                            JPH_BodyInterface_GetPositionAndRotation(
+                                global_joltphysics_instance->bodyinterface,
+                                collider->body.rigid.body_ids[idx],
+                                (JPH_Vec3 *)&transform->position,
+                                (JPH_Quat *)&transform->orientation
+                            );
+
+                            JPH_BodyInterface_MoveKinematic(
+                                global_joltphysics_instance->bodyinterface,
+                                collider->body.rigid.body_ids[idx],
+                                (JPH_Vec3 *)&collider->internal.position,
+                                (JPH_Quat *)&collider->internal.orientation,
+                                APPLICATION_UPDATE_FIXED_TIME_STEP
+                            );
+                        }
+                    }
+
                 }
 
-                JPH_CharacterVirtual_SetLinearVelocity(collider->body.rigid.kinematicbody, (JPH_Vec3 *)&transform->velocity);
-
-                JPH_CharacterVirtual_ExtendedUpdate(
-                    collider->body.rigid.kinematicbody,
-                    APPLICATION_UPDATE_FIXED_TIME_STEP,
-                    &(JPH_ExtendedUpdateSettings){
-                        .stickToFloorStepDown = { 0.f, -0.5f, 0.0f },
-                    },
-                    collider->object_layer_type,
-                    global_joltphysics_instance->physics_system,
-                    NULL,
-                    NULL
-                );
-
-                JPH_CharacterVirtual_GetLinearVelocity(collider->body.rigid.kinematicbody, (JPH_Vec3 *)&transform->velocity);
-                JPH_CharacterVirtual_GetPosition(collider->body.rigid.kinematicbody, (JPH_Vec3 *)&collider->internal.position);
-                JPH_CharacterVirtual_GetRotation(collider->body.rigid.kinematicbody, (JPH_Quat *)&collider->internal.orientation);
-
-                transform->orientation  = collider->internal.orientation;
-                transform->position     = collider->internal.position;
             } break;
 
             case JPH_MotionType_Dynamic:

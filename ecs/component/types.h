@@ -244,6 +244,7 @@ struct ecs_component_collider_t {
     JPH_MotionType                  motion_type;
     JPH_ObjectLayer                 object_layer_type;
     collider_shape_dimension_t      dim;
+    bool                            is_character_controlled;
     struct {
         vec3f_t                     position;
         versors                     orientation;
