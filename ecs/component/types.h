@@ -25,6 +25,7 @@ typedef enum {
     ECS_CMP_ANIMATION_IDX           = 9, 
     ECS_CMP_DIRECTIONAL_LIGHT_IDX   = 10,
     ECS_CMP_CUSTOM_TAGS_IDX          = 11,
+    ECS_CMP_SIBLINGS_IDX             = 12,
     ECS_CMP_COUNT
 
 } ecs_component_storage_index;
@@ -42,7 +43,8 @@ typedef enum {
     ECS_CMP_POINT_LIGHT         = 1 << ECS_CMP_POINT_LIGHT_IDX,
     ECS_CMP_ANIMATION           = 1 << ECS_CMP_ANIMATION_IDX,
     ECS_CMP_DIRECTIONAL_LIGHT   = 1 << ECS_CMP_DIRECTIONAL_LIGHT_IDX,
-    ECS_CMP_CUSTOM_TAGS          = 1 << ECS_CMP_CUSTOM_TAGS_IDX
+    ECS_CMP_CUSTOM_TAGS          = 1 << ECS_CMP_CUSTOM_TAGS_IDX,
+    ECS_CMP_SIBLINGS            = 1 << ECS_CMP_SIBLINGS_IDX 
 
 } ecs_component_type;
 
@@ -112,12 +114,19 @@ struct ecs_component_input_t {
 
 /* =========================== MATERIAL ================================== */
 
+typedef enum {
+    ECS_VFX_NONE    = 0,
+    ECS_VFX_BLOOM   = 1 << 1,
+} ecs_vfx_mask_types;
+
 typedef struct ecs_component_material_t ecs_component_material_t;
 struct ecs_component_material_t {
 
     mesh2texture_lookup_t meshidx_to_texture_lookup;
     u32 shader_asset_id;
     bool cast_shadow;
+
+    ecs_vfx_mask_types vfx;
 
     struct {
 
@@ -302,6 +311,15 @@ struct ecs_component_customtags_t {
     u64 bitmask;
 };
 
+/* ========================== SIBILINGS ============================ */
+
+typedef struct ecs_component_siblings_t ecs_component_siblings_t;
+struct ecs_component_siblings_t {
+
+    u8 count;
+    u32 entity_ids[8];
+};
+
 /* =========================== MISC ==========================================*/
 
 typedef struct ecs_component_poolentry_t    ecs_component_poolentry_t;  //NOTE: used to iterate over a component pool
@@ -334,6 +352,7 @@ struct ecs_componentbundle_t {
             ecs_component_animation_t           animation;
             ecs_component_directional_light_t   directional_light;
             ecs_component_customtags_t          customtags;
+            ecs_component_siblings_t            siblings;
         };
     } component[ECS_CMP_COUNT];
 

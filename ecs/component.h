@@ -42,6 +42,7 @@ u16 ecs_component__internal_get_componenttype_size(const ecs_component_type type
         case ECS_CMP_ANIMATION:         return sizeof(ecs_component_animation_t);
         case ECS_CMP_DIRECTIONAL_LIGHT: return sizeof(ecs_component_directional_light_t);
         case ECS_CMP_CUSTOM_TAGS:       return sizeof(ecs_component_customtags_t);
+        case ECS_CMP_SIBLINGS:          return sizeof(ecs_component_siblings_t);
         default: eprint("missing component type - not implemented");
     }
 }
