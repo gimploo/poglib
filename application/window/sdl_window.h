@@ -446,22 +446,22 @@ window_t * window_init(const char *title, const u64 width, const u64 height, con
 
 #ifdef __gl_h_
 
-    if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, POGLIB_GL_CONTEXT_MAJOR_VERSION))
+    if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, POGLIB_GL_CONTEXT_MAJOR_VERSION) < 0)
         eprint("SDL GL Error: %s\n", SDL_GetError());
 
-    if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, POGLIB_GL_CONTEXT_MINOR_VERSION))
+    if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, POGLIB_GL_CONTEXT_MINOR_VERSION) < 0)
         eprint("SDL GL Error: %s\n", SDL_GetError());
 
-    if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE))
+    if (SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE) < 0)
         eprint("SDL GL Error: %s\n", SDL_GetError());
 
-    if (SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1))
+    if (SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1) < 0)
         eprint("SDL GL Error: %s\n", SDL_GetError());
 
-    if (SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24))
+    if (SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24) < 0)
         eprint("SDL GL Error: %s\n", SDL_GetError());
 
-    if (SDL_GL_SetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, 1))
+    if (SDL_GL_SetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, 1) < 0)
         eprint("SDL GL Error: %s\n", SDL_GetError());
 
 #endif 
