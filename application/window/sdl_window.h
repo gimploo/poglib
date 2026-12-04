@@ -183,6 +183,7 @@ void            window_subwindow_destroy(window_t *subwindow);
 #define DEFAULT_BACKGROUND_COLOR (vec4f_t ){ 1.0f, 0.0f, 0.0f, 1.0f}
 
 
+INTERNAL void sdlwindow__internal__verify_gl_attributes_are_set(void);
 INTERNAL void window__internal__joystick_init(window_t *const self);
 INTERNAL void window__internal__joystick_destroy(window_t *const self);
 
@@ -410,7 +411,7 @@ window_t * window_subwindow_init(window_t *parent, const char *title, u64 width,
 }
 
 
-window_t * window_init(const char *title, u64 width, u64 height, const u32 flags)
+window_t * window_init(const char *title, const u64 width, const u64 height, const u32 flags)
 {
     if (global_window) eprint("Window already exist, trying to create a second window");
 
@@ -436,13 +437,6 @@ window_t * window_init(const char *title, u64 width, u64 height, const u32 flags
     WinFlags |= SDL_WINDOW_RESIZABLE;
 
     if (SDL_Init(flags) == -1) eprint("SDL Error: %s\n", SDL_GetError());
-
-    win.__sdl_window = SDL_CreateWindow(
-            win.title, 
-            SDL_WINDOWPOS_CENTERED, 
-            SDL_WINDOWPOS_CENTERED, width, height, WinFlags);
-
-    if (!win.__sdl_window) eprint("SDL Error: %s\n", SDL_GetError());
 
     if (!SDL_SetHint(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1"))
         eprint("SDL Error: %s", SDL_GetError());
@@ -472,6 +466,16 @@ window_t * window_init(const char *title, u64 width, u64 height, const u32 flags
 
 #endif 
 
+    win.__sdl_window = SDL_CreateWindow(
+        win.title,
+        SDL_WINDOWPOS_CENTERED,
+        SDL_WINDOWPOS_CENTERED,
+        width,
+        height,
+        WinFlags
+    );
+
+    if (!win.__sdl_window) eprint("SDL Error: %s\n", SDL_GetError());
 
 #ifdef __gl_h_
     glewExperimental = true; // if using GLEW version 1.13 or earlier
@@ -482,6 +486,8 @@ window_t * window_init(const char *title, u64 width, u64 height, const u32 flags
     if (SDL_GL_MakeCurrent(win.__sdl_window, win.__glcontext) != 0) {
         eprint("SDL_GL_MakeCurrent Error: %s\n", SDL_GetError());
     }
+
+    sdlwindow__internal__verify_gl_attributes_are_set();
 
     SDL_GL_SetSwapInterval(0);
     GLenum glewError = glewInit();
@@ -504,6 +510,7 @@ window_t * window_init(const char *title, u64 width, u64 height, const u32 flags
 
     printf("[OUTPUT] Using standard sdl2 renderer\n");
 #endif
+
 
     //NOTE: the provided width and height might not actually match the window generated due to resolution
     //scaling done by OS - expecially hyprland on linux
@@ -1139,6 +1146,33 @@ INTERNAL void window__internal__joystick_destroy(window_t *const self)
     ASSERT(self->gamecontroller.internal.handle);
     SDL_GameControllerClose(self->gamecontroller.internal.handle);
     memset(&self->gamecontroller, 0, sizeof(self->gamecontroller));
+}
+
+//TODO: move this into a const lookup so we dont end up forgetting to 
+//verify any more attributes in the future
+INTERNAL void sdlwindow__internal__verify_gl_attributes_are_set(void)
+{
+    i32 value;
+    const i32 success_code = 0;
+
+    ASSERT(SDL_GL_GetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, &value) == success_code);
+    ASSERT(value == POGLIB_GL_CONTEXT_MAJOR_VERSION);
+
+    ASSERT(SDL_GL_GetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, &value) == success_code);
+    ASSERT(value == POGLIB_GL_CONTEXT_MINOR_VERSION);
+
+    ASSERT(SDL_GL_GetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, &value) == success_code);
+    ASSERT(value == SDL_GL_CONTEXT_PROFILE_CORE);
+
+    ASSERT(SDL_GL_GetAttribute(SDL_GL_DOUBLEBUFFER, &value) == success_code);
+    ASSERT(value == 1);
+
+    ASSERT(SDL_GL_GetAttribute(SDL_GL_DEPTH_SIZE, &value) == success_code);
+    ASSERT(value == 24);
+
+    ASSERT(SDL_GL_GetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, &value) == success_code);
+    ASSERT(value == 1);
+
 }
 
 #endif 
