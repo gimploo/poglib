@@ -224,21 +224,21 @@ void ecs_componentmanager_add(ecs_componentmanager_t *const self, const u32 enti
     if (cmp_indexes)    memcpy(cmp_idx_buffer, cmp_indexes, sizeof(cmp_idx_buffer));
     else                ARRAY_FILL(cmp_idx_buffer, ECS_CMP_INVALID_IDX);
 
-    i16 cmp_idx_count = ECS_CMP_INVALID_IDX;
+    i16 cmp_idx = ECS_CMP_INVALID_IDX;
 
     while(true)
     {
-        if (++cmp_idx_count == ECS_CMP_COUNT)
+        if (++cmp_idx == ECS_CMP_COUNT)
             break;
 
-        const ecs_component_type cmp_type               = 1 << cmp_idx_count;
+        const ecs_component_type cmp_type               = 1 << cmp_idx;
         const bool component_type_exist_in_signature    = (config.signature & cmp_type);
         if (!component_type_exist_in_signature)
             continue;
 
-        slot_t *const pool                  = slot_get_value(&self->componentpool_slots, cmp_idx_count);
-        cmp_idx_buffer[cmp_idx_count]       = pool->len;
-        const u16 cmp_size                  = ecs_component__internal_get_componenttype_size(cmp_type);
+        slot_t *const pool            = slot_get_value(&self->componentpool_slots, cmp_idx);
+        cmp_idx_buffer[cmp_idx]       = pool->len;
+        const u16 cmp_size            = ecs_component__internal_get_componenttype_size(cmp_type);
 
         //NOTE: buffer sized for largest component (ecs_component_material_t ~2.3KB + header)
         buffer(KB * 3) buf = {0};
@@ -246,9 +246,9 @@ void ecs_componentmanager_add(ecs_componentmanager_t *const self, const u32 enti
         //NOTE: sets the entity id
         memcpy(buf.raw_data, &entity_id, sizeof(entity_id));
         //NOTE: sets active flag
-        *(buf.raw_data + sizeof(u32)) = true;
+        *(buf.raw_data + sizeof(u32)) = !config.component[cmp_idx].disable;
         //NOTE: sets compnent data
-        memcpy(buf.raw_data + ECS_CMP_POOL_HEADER_SIZE , &config.component[cmp_idx_count], cmp_size);
+        memcpy(buf.raw_data + ECS_CMP_POOL_HEADER_SIZE , &config.component[cmp_idx], cmp_size);
 
         ecs_component_poolentry_t *const entry = slot_insert(pool, pool->len, buf.raw_data, ECS_CMP_POOL_HEADER_SIZE + cmp_size);
 

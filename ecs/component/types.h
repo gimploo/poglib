@@ -354,6 +354,7 @@ struct ecs_componentbundle_t {
             ecs_component_customtags_t          customtags;
             ecs_component_siblings_t            siblings;
         };
+        bool disable;
     } component[ECS_CMP_COUNT];
 
 };
