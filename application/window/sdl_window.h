@@ -295,9 +295,14 @@ bool window_mouse_wheel_is_scroll_left(const window_t *const w)
             (PWINDOW)->background_color.raw[2],\
             (PWINDOW)->background_color.raw[3]\
     ));\
+    \
+    GL_CHECK(glEnable(GL_DEPTH_TEST));\
+    GL_CHECK(glDepthMask(true));\
+    GL_CHECK(glDepthFunc(GL_LESS));\
+    \
     GL_CHECK(glEnable(GL_BLEND));\
     GL_CHECK(glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA));\
-    GL_CHECK(glEnable(GL_DEPTH_TEST));\
+    \
     GL_CHECK(glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT));\
 \
 } while(0)

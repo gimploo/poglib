@@ -35,14 +35,14 @@ void ecs_system_material(ecs_componentmanager_t *const cmp_manager, const ecs_sy
             (ecs_component_directional_light_t *)directional_light_poolentry->entity_cmpdata
         );
 
+        ecs_system_material__internal__resolve_uniforms(
+            material, cmp_manager, entry->entity_id, ctx.active_camera
+        );
+
         ecs_system_material__internal__resolve_textures_from_model(
             material,
             cmp_manager,
             entry->entity_id
-        );
-
-        ecs_system_material__internal__resolve_uniforms(
-            material, cmp_manager, entry->entity_id, ctx.active_camera
         );
 
     }

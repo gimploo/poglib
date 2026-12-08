@@ -55,9 +55,18 @@ struct rendercommand_t {
     } material;
 
     buffer_t    instance;
+
+    //TODO: bring all these bools into a bitmask flags something
     bool        enable_wireframe;
     bool        include_in_depth_pass;
     bool        disable_backface_culling;
+
+    //TODO: am at a roadblock whether to bring the framebuffer setup here
+    //for bloom, since we use two color attachments during the process,
+    //we need a way to tell the gpu to skip over certain calls in the 
+    //framebuffer draw block. Not sure how to easily bring that functionality without
+    //it being specific to the bloom use case
+    bool        disable_color_attachment_1;
 };
 
 #ifndef IGNORE_RENDER_COMMAND_IMPLEMENTATION

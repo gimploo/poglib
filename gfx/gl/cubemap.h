@@ -35,7 +35,7 @@ glcubemap_t glcubemap_init(const str_t filepaths[TOTAL_CUBE_FACES])
             glTexImage2D(
                 GL_TEXTURE_CUBE_MAP_POSITIVE_X + face_index, 
                 0, 
-                GL_RGBA, 
+                GL_SRGB8_ALPHA8, 
                 width, 
                 height, 
                 0, 

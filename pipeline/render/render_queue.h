@@ -6,6 +6,7 @@
 #include "poglib/basic/stack_arena.h"
 #include "poglib/gfx/gl/instance-buffer.h"
 #include "poglib/gfx/gl/shader.h"
+#include "poglib/gfx/gl/types.h"
 #include "poglib/pipeline/render/common.h"
 #include "poglib/pipeline/render/render_command.h"
 
@@ -30,7 +31,7 @@ renderqueue_t renderqueue_init(void)
         .buckets = {0},
         .internal   = {
             .instancebuffer     = glinstancebuffer_init(2 * MB),
-            .frame_arena        = arena_init(NULL)
+            .frame_arena        = arena_init(NULL),
         },
     };
 }
@@ -305,6 +306,12 @@ INTERNAL void renderqueue__internal__dispatch(renderqueue_t *const self, const b
                 GL_CHECK(glCullFace(GL_BACK));
 
             }
+
+            if (first_command->disable_color_attachment_1) {
+                GL_CHECK(glColorMaski(1, false, false, false, false));
+            } else {
+                GL_CHECK(glColorMaski(1, true, true, true, true));
+            }
         }
 
         if (first_command->vtx.type == RENDERCOMMAND_VTX_TYPE_LINE && !is_depth_pass) {
@@ -316,8 +323,6 @@ INTERNAL void renderqueue__internal__dispatch(renderqueue_t *const self, const b
             renderqueue__internal__draw_triangles(bucket);
             continue;
         }
-
-
 
         ASSERT(first_command->vtx.data.primitive->vao_id);
 

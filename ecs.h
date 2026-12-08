@@ -394,6 +394,5 @@ void ecs_render(ecs_t *const self)
     renderqueue_dispatch(&self->internal.renderqueue);
 }
 
-
 #endif
 

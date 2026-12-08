@@ -187,6 +187,18 @@ const f32 DEFAULT_CAPSULE_VERTICES_WITH_NORMALS[] = {
     0.0f, -2.0f, 0.0f, 0.0f, -1.0f, 0.0f,
 };
 
+const f32 QUAD_VTX_AND_UV_BUFFER[20] = {
+    -1.0f, -1.0f, 0.0f, 0.0f, 0.0f, // 0: bottom-left
+     1.0f, -1.0f, 0.0f, 1.0f, 0.0f, // 1: bottom-right
+     1.0f,  1.0f, 0.0f, 1.0f, 1.0f, // 2: top-right
+    -1.0f,  1.0f, 0.0f, 0.0f, 1.0f   // 3: top-left
+};
+
+const u32 QUAD_IDX_BUFFER[6] = {
+    0, 1, 2, // first triangle (bottom-left -> bottom-right -> top-right)
+    2, 3, 0  // second triangle (top-right -> top-left -> bottom-left)
+};
+
 const u32 DEFAULT_CYLINDER_INDICES[] = {
     // Top cap (normal +Y)
     0,2,1, 0,3,2, 0,4,3, 0,5,4,
@@ -766,5 +778,6 @@ void glbatch_destroy(glbatch_t *batch)
 {
     queue_destroy(&batch->globjs);
 }
+
 
 #endif

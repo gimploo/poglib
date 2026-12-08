@@ -2,7 +2,9 @@
 #include "./common.h"
 
 typedef struct glframebuffer_t {
-    u32 id;
+    u32 fbo_id;
+    u32 colortextureids[2];
+    u32 depthtextureid;
 } glframebuffer_t;
 
 #ifndef IGNORE_GL_FRAMEBUFFER_IMPLEMENTATION
@@ -19,7 +21,7 @@ glframebuffer_t glframebuffer_depthonly_init(void)
     GL_CHECK(glBindFramebuffer(GL_FRAMEBUFFER, 0));
 
     return (glframebuffer_t) {
-        .id = fbo_id,
+        .fbo_id = fbo_id,
     };
 }
 

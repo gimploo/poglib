@@ -119,8 +119,7 @@ void file_readall(const file_t * const file, char *buffer, const u64 buffer_size
     if(buffer_size < file->size) 
         eprint("buffer is too smol, trying to copy %li to %li", file->size, buffer_size);
 
-    fread(buffer, buffer_size, 1, file->fp);
-    buffer[file->size - 1] = '\0';
+    fread(buffer, 1, buffer_size, file->fp);
 }
 
 void file_writeline(file_t *file, const char *line)

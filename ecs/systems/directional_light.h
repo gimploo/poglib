@@ -28,7 +28,7 @@ void ecs_system_directional_light(ecs_componentmanager_t *const cmp_manager, con
     if (!ctx.renderqueue->buckets.len) return;
 
     GL_CHECK(glViewport(0, 0, SHADOW_RESOLUTION, SHADOW_RESOLUTION));
-    GL_CHECK(glBindFramebuffer(GL_FRAMEBUFFER, ctx.fbo.id));
+    GL_CHECK(glBindFramebuffer(GL_FRAMEBUFFER, ctx.fbo.fbo_id));
 
     slot_iterator(pool, iter)
     {

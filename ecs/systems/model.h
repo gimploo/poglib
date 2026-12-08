@@ -71,6 +71,7 @@ void ecs_system_render_model(ecs_componentmanager_t *const cmp_manager, const ec
                 ctx.renderqueue,
                 (rendercommand_t ){
                     .include_in_depth_pass = material->cast_shadow,
+                    .disable_color_attachment_1 = material->vfx_flags == ECS_VFX_NONE,
                     .vtx.data = {
                         .primitive = gpu_loaded_asset->meshes.data[cmp_model->mesh_idx]->primitives[primitive_idx],
                     },

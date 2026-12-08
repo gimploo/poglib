@@ -142,6 +142,7 @@ bool glshader_compile_shader_from_buffer(glshader_t *shader, const char *vs_code
     if (!status) {
         GL_CHECK(glGetShaderInfoLog(vertexShader, KB, NULL, error_log));
         fprintf(stderr, "FILE: %s\n\tVertex Error:\n\t%s\n", shader->vs.data, error_log);
+        fprintf(stderr, "vertex shader\n%s\n", vs_code);
         return false;
     }
     GL_LOG("Vertex Shader successfully compiled");
@@ -155,6 +156,7 @@ bool glshader_compile_shader_from_buffer(glshader_t *shader, const char *vs_code
     if (!status) {
         GL_CHECK(glGetShaderInfoLog(fragmentShader, KB, NULL, error_log));
         fprintf(stderr, "FILE: %s\n\tFragment Error:\n\t%s\n", shader->fg.data, error_log);
+        fprintf(stderr, "fragment shader\n%s\n", fs_code);
         return false;
     }
     GL_LOG("Fragment Shader successfully compiled");
@@ -250,22 +252,30 @@ bool glshader_recompile_from_filepaths(glshader_t *const shader, const str_t vs_
 }
 
 
-INTERNAL void glshader__internal__load_from_file(glshader_t *shader, const char *vertex_source_path, const char *fragment_source_path, arena_t * const arena)
+INTERNAL void glshader__internal__load_from_file(glshader_t *shader, const char *vertex_source_path, const char *fragment_source_path, arena_t *const arena)
 {
     if (shader == NULL) eprint("shader argument is null");
 
-    file_t vs_file = file_init(vertex_source_path, "r");
-        char *vs_code = arena 
+    char *vs_code = NULL, *fs_code = NULL;
+
+    file_t vs_file = file_init(vertex_source_path, "rb");
+    {
+        vs_code = arena 
             ? arena_reserve(arena, vs_file.size + 1) 
             : (char *)calloc(1, vs_file.size + 1);
         file_readall(&vs_file, vs_code, vs_file.size);
+        vs_code[vs_file.size] = '\0';
+    }
     file_destroy(&vs_file);
 
-    file_t fg_file = file_init(fragment_source_path, "r");
-        char *fs_code = arena 
+    file_t fg_file = file_init(fragment_source_path, "rb");
+    {
+        fs_code = arena 
             ? arena_reserve(arena, fg_file.size + 1)
             : (char *)calloc(1, fg_file.size + 1);
         file_readall(&fg_file, fs_code, fg_file.size);
+        fs_code[fg_file.size] = '\0';
+    }
     file_destroy(&fg_file);
 
     ASSERT(glshader_compile_shader_from_buffer(shader, vs_code, fs_code));

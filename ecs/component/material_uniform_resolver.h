@@ -19,6 +19,7 @@ typedef enum ecs_uniform_supported_types {
     ECS_UNIFORM_LIGHT_POSITION,
     ECS_UNIFORM_COLLIDER_IS_SOFTBODY,
     ECS_UNIFORM_SHADOWMAP_MATRIX,
+    ECS_UNIFORM_VFX,
     ECS_UNIFORM_SUPPORTED_COUNT,
 
 } ecs_uniform_supported_types;
@@ -31,7 +32,8 @@ const str_t ECS_UNIFORM_SUPPORTED_NAME_LOOKUP[ECS_UNIFORM_SUPPORTED_COUNT] = {
     [ECS_UNIFORM_TEXTURE_AVAILABILITY]      = str_lit("has_texture"),
     [ECS_UNIFORM_LIGHT_POSITION]            = str_lit("lightPos"),
     [ECS_UNIFORM_COLLIDER_IS_SOFTBODY]      = str_lit("is_softbody"),
-    [ECS_UNIFORM_SHADOWMAP_MATRIX]          = str_lit("shadowmap_matrices")
+    [ECS_UNIFORM_SHADOWMAP_MATRIX]          = str_lit("shadowmap_matrices"),
+    [ECS_UNIFORM_VFX]                       = str_lit("vfx_flags")
 };
 
 
@@ -111,6 +113,10 @@ INTERNAL void ecs_system_material__internal__resolve_uniforms(
                         value.mat4s.count = model_cmp->internal.model->data->skins[0].joints_count;
                     }
                 }
+            break;
+
+            case ECS_UNIFORM_VFX:
+                value.u32 = material->vfx_flags;
             break;
 
             //NOTE: ignore handled elsewhere
