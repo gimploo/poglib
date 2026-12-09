@@ -55,7 +55,6 @@ void *                              poggen_get_scene_content(const poggen_t *con
 window_t *                          poggen_get_window(const poggen_t *self);
 
 void                                poggen_update_commandqueue_registry(poggen_t *const self, const commandregistry_t registry);
-void                                poggen_ecs_generate_entities_from_meshes(poggen_t *const self, const str_t filepath);
 
 void                                poggen_tick(poggen_t *const self);
 void                                poggen_update(poggen_t *const self);

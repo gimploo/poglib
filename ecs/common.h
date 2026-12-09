@@ -1,5 +1,6 @@
 #pragma once
 #include "poglib/ecs/component/colliderbatchqueue.h"
+#include "poglib/ecs/postprocess.h"
 #include "poglib/gfx/gl/depthbuffer.h"
 #include "poglib/util/glcamera.h"
 #include <poglib/basic.h>
@@ -86,7 +87,9 @@ struct ecs_systemmanager_t {
 };
 
 
-/* --------------------------------- ECS -------------------------------------------- */
+/*==============================
+ ECS ///////////////////////// 
+=============================*/
 
 typedef struct ecs_t ecs_t; 
 struct ecs_t {
@@ -97,6 +100,8 @@ struct ecs_t {
         ecs_componentmanager_t      componentmanager;
         ecs_systemmanager_t         systemmanager;
     } managers;
+
+    ecs_postprocess_systems_t postprocess_system;
 
     struct {
         renderqueue_t renderqueue;

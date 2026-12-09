@@ -7,6 +7,7 @@
 #include "poglib/basic/str.h"
 #include "poglib/ecs/common.h"
 #include "poglib/ecs/component/types.h"
+#include "poglib/ecs/postprocess.h"
 #include "poglib/ecs/serialization.h"
 #include "poglib/ecs/systems/light.h"
 #include "poglib/gfx/gl/framebuffer.h"
@@ -42,7 +43,6 @@ bool                ecs_load_savefile(ecs_t *const self, const str_t filepath);
 ecs_componentbundle_t ecs_entity_get_componentbundle(ecs_t *const self, const u32 entity_id);
 
 void            ecs_update(ecs_t *const self);
-void            ecs_render(ecs_t *const self);
 void            ecs_destroy(ecs_t *const self);
 
 
@@ -54,6 +54,9 @@ ecs_t * ecs_init(void)
 
     arena_t *const arena    = arena_init(NULL);
     global_ecs              = arena_reserve(arena, sizeof(ecs_t));
+
+    const u32 screen_width = global_window->width; 
+    const u32 screen_height = global_window->height;
 
     *global_ecs = (ecs_t){
         .internal = {
@@ -68,6 +71,11 @@ ecs_t * ecs_init(void)
             .componentmanager   = ecs_componentmanager(arena),
             .systemmanager      = {0},
         },
+        .postprocess_system = ecs_postprocess_systems_init(
+            arena, 
+            screen_width, 
+            screen_height
+        ),
         .arena = arena
     };
 
@@ -239,6 +247,7 @@ ecs_entity_query_t ecs_entity_query_components(ecs_t *const self, const u32 enti
 
 void ecs_destroy(ecs_t *const self)
 {
+    ecs_postprocess_sytems_destroy(&self->postprocess_system);
     glubo_destroy(&self->internal.ubo);
     arena_destroy(self->arena);
     renderqueue_destroy(&self->internal.renderqueue);
@@ -389,10 +398,32 @@ void ecs_save_to_file(ecs_t *const self, const str_t filepath)
 }
 
 
-void ecs_render(ecs_t *const self)
+void ecs_render(ecs_t *const self) 
 {
     renderqueue_dispatch(&self->internal.renderqueue);
 }
+
+void ecs_render_postprocess(ecs_t *const self, const glframebuffer_t hdr)
+{
+#if 0
+    const u32 screen_width; 
+    const u32 screen_height;
+
+    ecs_postprocess_systems_on_screen_dimension_change(
+        &self->postprocess_system, 
+        screen_width, 
+        screen_height
+    );
+#endif
+
+    ecs_postprocess_sytems_update(
+        &self->postprocess_system, 
+        &(ecs_render_resouce_t) {
+            .hdr_fbo = hdr,
+        }
+    );
+}
+
 
 #endif
 
