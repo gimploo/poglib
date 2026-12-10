@@ -17,6 +17,8 @@ vec4s ecs_material_get_basecolor_for_mesh(const ecs_component_material_t *const 
 {
     if (!material) return COLOR_WHITE;
 
+    if (!glms_vec4_eq(material->override_color, 0.f)) return material->override_color;
+
     if (!material->meshidx_to_texture_lookup.count) return COLOR_WHITE;
 
     return material->meshidx_to_texture_lookup.data[mesh_idx].basecolor;

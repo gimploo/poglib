@@ -128,6 +128,8 @@ struct ecs_component_material_t {
 
     u32 vfx_flags;
 
+    vec4s override_color;
+
     struct {
 
         //TODO: move this to arena allocation aka a pointer

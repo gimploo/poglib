@@ -412,6 +412,62 @@ void assetmanager_update(assetmanager_t *const self)
     assetmanager__internal__process_loaded_assets(self);
 }
 
+gpu_mesh_t * assetmanager__internal__upload_armature_bone_to_gpu(assetmanager_t *const self)
+{
+    vao_t vao = vao_init();
+    vao_bind(&vao);
+
+    vbo_t vbo = vbo_init((vbo_config_t) {
+        .usage = GL_STATIC_DRAW,
+        .chunks = {
+            [VBO_STREAM_TYPE_GEOMETRY] = { 
+                .buffer = {
+                    .raw_data = (u8 *)ARMATURE_BONE_VERTICES,
+                    .size = sizeof(ARMATURE_BONE_VERTICES),
+                }, 
+                .index_count = ARRAY_LEN(ARMATURE_BONE_INDICES)
+            },
+            [VBO_STREAM_TYPE_INSTANCE] = {0},
+        }
+    });
+
+    const ebo_t ebo = ebo_init(&vbo, (u8 *)ARMATURE_BONE_INDICES, ARRAY_LEN(ARMATURE_BONE_INDICES), sizeof(u32));
+
+    //Pos
+    vao_set_attributes(
+        &vao,
+        &vbo, 
+        3, 
+        GL_FLOAT, 
+        false, 
+        sizeof(f32) * 6, 
+        0, 
+        false,
+        VBO_STREAM_TYPE_GEOMETRY
+    );
+
+    //Pos
+    vao_set_attributes(
+        &vao,
+        &vbo, 
+        3, 
+        GL_FLOAT, 
+        false, 
+        sizeof(f32) * 6, 
+        sizeof(f32) * 3, 
+        false,
+        VBO_STREAM_TYPE_GEOMETRY
+    );
+
+    vao_unbind();
+
+
+    gpu_mesh_primitive_t *primitve  = gpu_mesh_primtive(vao, vbo, ebo, sizeof(f32) * 8, self->arena);
+    gpu_mesh_t *mesh                = gpu_mesh((gpu_mesh_primitive_t *[]){primitve}, 1, self->arena);
+
+    return mesh;
+}
+
 gpu_mesh_t * assetmanager__internal__upload_sphere_to_gpu(assetmanager_t *const self)
 {
     vao_t vao = vao_init();
@@ -664,15 +720,17 @@ void assetmanager_load_all_primitives(assetmanager_t *const self)
     gpu_mesh_t *cylinder    = assetmanager__internal__upload_cylinder_to_gpu(self);
     gpu_mesh_t *camera      = assetmanager__internal__upload_camera_model(self);
     gpu_mesh_t *sphere      = assetmanager__internal__upload_sphere_to_gpu(self);
+    gpu_mesh_t *arm_bone    = assetmanager__internal__upload_armature_bone_to_gpu(self);
 
     gpu_asset_t *asset = gpu_asset(
         asset_id, 
         (gpu_mesh_t *[]) {
-            [GL_MESH_PRIMITIVE_TYPE_CUBE]       = cube,
-            [GL_MESH_PRIMITIVE_TYPE_CAPSULE]    = capsule,
-            [GL_MESH_PRIMITIVE_TYPE_CAMERA]     = camera,
-            [GL_MESH_PRIMITIVE_TYPE_CYLINDER]   = cylinder,
-            [GL_MESH_PRIMITIVE_TYPE_SPHERE]     = sphere
+            [GL_MESH_PRIMITIVE_TYPE_CUBE]           = cube,
+            [GL_MESH_PRIMITIVE_TYPE_CAPSULE]        = capsule,
+            [GL_MESH_PRIMITIVE_TYPE_CAMERA]         = camera,
+            [GL_MESH_PRIMITIVE_TYPE_CYLINDER]       = cylinder,
+            [GL_MESH_PRIMITIVE_TYPE_SPHERE]         = sphere,
+            [GL_MESH_PRIMITIVES_TYPE_ARMATURE_BONE] = arm_bone,
         }, 
         GL_MESH_PRIMITIVE_TYPE_COUNT, 
         self->arena

@@ -947,3 +947,65 @@ void workbench_draw_raycast(
     workbench_draw_sphere(end, sphere_radius, end_color, false);
 }
 
+void workbench_draw_armature_bone(const vec3s pos, const versors rot, const f32 scale, const vec4s color)
+{
+    const matrix4f_t perspective_projection  = glms_perspective(
+        radians(45), 
+        global_engine->handle.app->window.aspect_ratio, 
+        1.0f, 
+        10000.0f
+    );
+    const assetmanager_t *const assetmanager = &global_engine->systems.assets;
+
+    gpu_asset_t *const asset = assetmanager_get_gpu_loaded_asset_async(assetmanager, 0);
+    if(!asset) {
+        return;
+    }
+    ASSERT(asset->meshes.count);
+
+    const rendercommand_t command = {
+        .instance = (buffer_t){
+            .raw_data = &(rendercommand_instance_primitive_mesh_t) {
+                .translation = { pos.x, pos.y, pos.z, 0.f },
+                .orientation = *(vec4s *)&rot, 
+                .scale = vec4f(scale),
+                .color = color,
+            },
+            .size = sizeof(rendercommand_instance_primitive_mesh_t)
+        },
+        .vtx = {
+            .type = RENDERCOMMAND_VTX_TYPE_MESH,
+            .data.primitive = asset->meshes.data[GL_MESH_PRIMITIVES_TYPE_ARMATURE_BONE]->primitives[0],
+        },
+        .material = {
+            .texture = {0},
+            .shader = {
+                .data = (glshader_t *)assetmanager_get_assetresource(assetmanager, ASSET_TYPE_GLSL_SHADER, global_workbench->primitives.mesh_shader_id),
+                .uniforms = {
+                    .count = 3,
+                    .data = {
+                       [0] = {
+                           .name = str("projection"),
+                           .value = perspective_projection
+                       },
+                       [1] = {
+                           .name = str("view"),
+                           .value = workbench__internal__get_camera_view()
+                       },
+                       [2] = {
+                           .name = ECS_UNIFORM_SUPPORTED_NAME_LOOKUP[ECS_UNIFORM_TEXTURE_AVAILABILITY],
+                           .value.f32 = 0.f,
+                       },
+                       [3] = {
+                           .name = ECS_UNIFORM_SUPPORTED_NAME_LOOKUP[ECS_UNIFORM_CAMERA_POSITION],
+                           .value.vec3 = global_workbench->world_camera.handle->position,
+                       }
+                    }
+                }
+            }
+        }
+    };
+
+    renderqueue_pass_command(&global_workbench->renderqueue, command);
+}
+
