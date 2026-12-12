@@ -464,16 +464,9 @@ void glmodel_update(glmodel_t *const self, const f32 dt)
         node->has_rotation = 1;
         node->has_scale = 1;
 
-#if defined(_WIN64)
-        glm_vec3_copy(pose_a[i].translation.raw, node->translation);
-        glm_vec4_copy(pose_a[i].rotation.raw, node->rotation);
-        glm_vec3_copy(pose_a[i].scale.raw, node->scale);
-#else
-        //TODO: maybe move to above version after testing in linux
-        *(vec3s *)node->translation = pose_a[i].translation;
-        *(versors *)node->rotation  = pose_a[i].rotation; 
-        *(vec3s *)node->scale       = pose_a[i].scale;
-#endif
+        memcpy(node->translation,   pose_a[i].translation.raw,  sizeof(vec3s));
+        memcpy(node->rotation,      pose_a[i].rotation.raw,     sizeof(versors));
+        memcpy(node->scale,         pose_a[i].scale.raw,        sizeof(vec3s));
     }
 
     stackarena_pop(global_runtimectx->stackarena);

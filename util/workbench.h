@@ -947,7 +947,7 @@ void workbench_draw_raycast(
     workbench_draw_sphere(end, sphere_radius, end_color, false);
 }
 
-void workbench_draw_armature_bone(const vec3s pos, const versors rot, const f32 scale, const vec4s color)
+void workbench_draw_armature_bone(const vec3s pos, const versors rot, const vec3s scale, const vec4s color)
 {
     const matrix4f_t perspective_projection  = glms_perspective(
         radians(45), 
@@ -968,7 +968,7 @@ void workbench_draw_armature_bone(const vec3s pos, const versors rot, const f32 
             .raw_data = &(rendercommand_instance_primitive_mesh_t) {
                 .translation = { pos.x, pos.y, pos.z, 0.f },
                 .orientation = *(vec4s *)&rot, 
-                .scale = vec4f(scale),
+                .scale = glms_vec4(scale, 0.f),
                 .color = color,
             },
             .size = sizeof(rendercommand_instance_primitive_mesh_t)
@@ -1007,5 +1007,57 @@ void workbench_draw_armature_bone(const vec3s pos, const versors rot, const f32 
     };
 
     renderqueue_pass_command(&global_workbench->renderqueue, command);
+}
+
+void workbench_render_model_armature(const glmodel_t *model, const vec3s ws_pos, const versors ws_orientation)
+{
+    ASSERT(model->data->skins_count == 1);
+
+    const assetmanager_t *const assetmanager = &global_engine->systems.assets;
+    gpu_asset_t *const asset = assetmanager_get_gpu_loaded_asset_async(assetmanager, 0);
+    if(!asset) {
+        return;
+    }
+    const u32 total_joints  = model->data->skins[0].joints_count;
+    cgltf_node **joints     = model->data->skins[0].joints;
+
+    for(u32 joint_idx = 0; joint_idx < total_joints; joint_idx++)
+    {
+        const cgltf_node *child_node = joints[joint_idx];
+
+        mat4s ws_matrix = MATRIX4F_IDENTITY;
+        cgltf_node_transform_world(child_node, (f32 *)ws_matrix.raw);
+
+        mat4s rot;
+        vec4s translation;
+        vec3s scale;
+        glms_decompose(ws_matrix, &translation, &rot, &scale);
+
+        f32 bone_length = 0.05f; // Fallback for leaf/tip bones (fingertips, head top, toes)
+        if(child_node->children_count == 1)
+        {
+            mat4s child_ws = MATRIX4F_IDENTITY;
+            cgltf_node_transform_world(child_node->children[0], (f32 *)child_ws.raw);
+            bone_length = glms_vec3_distance(glms_vec3(translation), glms_vec3(child_ws.col[3]));
+        }
+        else if(child_node->children_count > 1)
+        {
+            // Branching joints (hips, chest, wrist): average distance to children or cap small
+            f32 sum = 0.0f;
+            for(u32 child_idx = 0; child_idx < child_node->children_count; child_idx++)
+            {
+                mat4s child_ws = MATRIX4F_IDENTITY;
+                cgltf_node_transform_world(child_node->children[child_idx], (f32 *)child_ws.raw);
+                sum += glms_vec3_distance(glms_vec3(translation), glms_vec3(child_ws.col[3]));
+            }
+            bone_length = (sum / (f32)child_node->children_count) * 0.5f;
+        }
+        workbench_draw_armature_bone(
+            glms_vec3_add(ws_pos, glms_quat_rotatev(ws_orientation, glms_vec3(translation))), 
+            glms_quat_mul(ws_orientation, glms_mat4_quat(rot)), 
+            glms_vec3_fill(bone_length), 
+            COLOR_CHARCOAL
+        );
+    }
 }
 
