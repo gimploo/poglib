@@ -68,8 +68,8 @@ void behaviorautomata_pop_state(behaviorautomata_t * const self) {
 
     behaviorautomata_state_t *state = stack_peek(&self->stack);
 
-    stack_pop(&self->stack);
     state->exit(self, &state->ctx);
+    stack_pop(&self->stack);
 
     state = stack_peek(&self->stack);
     state->start(self, &state->ctx);

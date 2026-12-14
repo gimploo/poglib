@@ -1025,37 +1025,48 @@ void workbench_render_model_armature(const glmodel_t *model, const vec3s ws_pos,
     {
         const cgltf_node *child_node = joints[joint_idx];
 
-        mat4s ws_matrix = MATRIX4F_IDENTITY;
-        cgltf_node_transform_world(child_node, (f32 *)ws_matrix.raw);
-
         mat4s rot;
         vec4s translation;
         vec3s scale;
+        mat4s ws_matrix = MATRIX4F_IDENTITY;
+
+        ws_matrix = model->world_matrices[(u32)(child_node - model->data->nodes)];
         glms_decompose(ws_matrix, &translation, &rot, &scale);
 
-        f32 bone_length = 0.05f; // Fallback for leaf/tip bones (fingertips, head top, toes)
-        if(child_node->children_count == 1)
+        const vec3s curr_pos = glms_vec3(translation);
+        f32 bone_length = 0.05f;
+
+        if (child_node->children_count == 1)
         {
-            mat4s child_ws = MATRIX4F_IDENTITY;
-            cgltf_node_transform_world(child_node->children[0], (f32 *)child_ws.raw);
-            bone_length = glms_vec3_distance(glms_vec3(translation), glms_vec3(child_ws.col[3]));
+            const u32 c_idx = (u32)(child_node->children[0] - model->data->nodes);
+            const vec3s child_pos = glms_vec3(model->world_matrices[c_idx].col[3]);
+            bone_length = glms_vec3_distance(curr_pos, child_pos);
         }
-        else if(child_node->children_count > 1)
+        else if (child_node->children_count > 1)
         {
-            // Branching joints (hips, chest, wrist): average distance to children or cap small
             f32 sum = 0.0f;
-            for(u32 child_idx = 0; child_idx < child_node->children_count; child_idx++)
+            for (u32 i = 0; i < child_node->children_count; i++)
             {
-                mat4s child_ws = MATRIX4F_IDENTITY;
-                cgltf_node_transform_world(child_node->children[child_idx], (f32 *)child_ws.raw);
-                sum += glms_vec3_distance(glms_vec3(translation), glms_vec3(child_ws.col[3]));
+                const u32 c_idx = (u32)(child_node->children[i] - model->data->nodes);
+                const vec3s child_pos = glms_vec3(model->world_matrices[c_idx].col[3]);
+                sum += glms_vec3_distance(curr_pos, child_pos);
             }
             bone_length = (sum / (f32)child_node->children_count) * 0.5f;
         }
+        else if (child_node->parent)
+        {
+            const u32 p_idx = (u32)(child_node->parent - model->data->nodes);
+            const vec3s parent_pos = glms_vec3(model->world_matrices[p_idx].col[3]);
+            bone_length = glms_vec3_distance(curr_pos, parent_pos) * 0.6f;
+        }
+
+        const f32 xz_scale = glm_max(bone_length * 0.85f, 0.08f);
+        const vec3s bone_scale = { xz_scale, bone_length, xz_scale };
+
         workbench_draw_armature_bone(
             glms_vec3_add(ws_pos, glms_quat_rotatev(ws_orientation, glms_vec3(translation))), 
             glms_quat_mul(ws_orientation, glms_mat4_quat(rot)), 
-            glms_vec3_fill(bone_length), 
+            bone_scale,
             COLOR_CHARCOAL
         );
     }

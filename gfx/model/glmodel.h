@@ -271,7 +271,7 @@ INTERNAL void glmodel__internal__compute_joint_matrices_s(
     {
         cgltf_node* joint_node = skin->joints[i];
 
-        uint32_t node_idx = (uint32_t)(joint_node - data->nodes);
+        u32 node_idx = (u32)(joint_node - data->nodes);
         mat4s world_mat = world_matrices[node_idx];
 
         mat4s ibm_mat;
@@ -476,6 +476,14 @@ void glmodel_update(glmodel_t *const self, const f32 dt)
     if (skin && self->uJoints_palette) {
         glmodel__internal__compute_joint_matrices_s(data, skin, self->world_matrices, self->uJoints_palette);
     }
+}
+
+void glmodel_recompute_joint_matrices_from_world_matrices(glmodel_t *const model)
+{
+    ASSERT(model->data->skins_count && model->uJoints_palette);
+
+    glmodel__internal__compute_joint_matrices_s(
+        model->data, &model->data->skins[0], model->world_matrices, model->uJoints_palette);
 }
 
 
