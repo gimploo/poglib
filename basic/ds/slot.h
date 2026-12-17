@@ -176,10 +176,7 @@ void __impl_slot_destroy(slot_t *table)
 {
     if (table == NULL) eprint("table arguemnt is null");
 
-    if (table->internal.arena) {
-        arena_destroy(table->internal.arena);
-        arena_destroy(table->internal.arena);
-    } else {
+    if (!table->internal.arena) {
         free(table->data);
         free(table->internal.index_table);
     }

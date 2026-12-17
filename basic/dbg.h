@@ -429,6 +429,12 @@ void * _debug_realloc(void *pointer, const char *pointer_name, const size_t size
 
 void _debug_free(void *pointer, const char *pointer_name , const char *file_path, const size_t line_num, const char *func_name)
 {
+    //FIXME: this is a hack to fasten up the close time, since it took a while to close the window which started to get annyoing,
+    //maybe need to rewrite this whole thing since the code is pretty old, maybe some better ideas may come up
+#undef free
+    free(pointer);
+#define free(P) _debug_free((P), (#P), __FILE__, __LINE__, __func__) 
+    return;
 #undef free
     mtx_lock(&global_debug.lock);
     FILE *fp = global_debug.fp;
@@ -450,15 +456,16 @@ void _debug_free(void *pointer, const char *pointer_name , const char *file_path
 
     fprintf(fp, "%s: \tIn function '%s':\n%s:%li: \t\033[01;32m(%p) DEALLOCATED  \033[0m\n\n" 
             , file_path, func_name, file_path, line_num, pointer);
-    
+
     node_t *node = llist_get_node_by_value(list, pointer, compare_dbg);
 
     if (list->count > 0) {
-    
+
         if (!node) {
 
             printf("%s:%li: TRYED TO FREE\n", file_path,line_num);
             dbg_node_info_t * tmp = (dbg_node_info_t *)node->value;
+
             char **sts = tmp->stacktraces;
             for (int i = 0; i < tmp->nstacktraces; i++) {
                 printf("\t %s\n", sts[i]); 

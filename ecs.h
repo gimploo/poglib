@@ -249,8 +249,8 @@ void ecs_destroy(ecs_t *const self)
 {
     ecs_postprocess_sytems_destroy(&self->postprocess_system);
     glubo_destroy(&self->internal.ubo);
-    arena_destroy(self->arena);
     renderqueue_destroy(&self->internal.renderqueue);
+    arena_destroy(self->arena);
 }
 
 

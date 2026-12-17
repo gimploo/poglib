@@ -164,7 +164,7 @@ void glinstancebuffer_push(glinstancebuffer_t *const self, const void *const mem
     self->internal.current_offset += size;
 }
 
-void glinstancebuffer_destroy(glinstancebuffer_t * const self)
+void glinstancebuffer_destroy(glinstancebuffer_t *const self)
 {
     ASSERT(self);
 

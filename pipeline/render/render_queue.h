@@ -74,6 +74,7 @@ void renderqueue_pass_command(renderqueue_t *const self, const rendercommand_t c
 
 void renderqueue_destroy(renderqueue_t *const self)
 {
+    ASSERT(self);
     glinstancebuffer_destroy(&self->internal.instancebuffer);
     arena_destroy(self->internal.frame_arena);
 }

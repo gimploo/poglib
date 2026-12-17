@@ -50,11 +50,9 @@ void                queue_destroy(queue_t *queue);
 void queue_destroy(queue_t *queue)
 {
     assert(queue);
-    if (queue->internal.arena) {
-        arena_destroy(queue->internal.arena);
-    } else {
+    if (!queue->internal.arena) {
         free(queue->__data);
-    }
+    } 
     queue->__data = NULL;
     queue->__start = queue->__end = queue->len = 0; 
 

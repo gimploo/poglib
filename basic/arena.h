@@ -159,12 +159,14 @@ void arena_destroy(arena_t *self)
     while (curr) {
         arena_mem_block_t *next = curr->next_block;
         if (!self->internal.lifetime_owner) {
+            memset(curr->memory, 0, curr->capacity);
             free(curr->memory);
         }
         curr = next;
     }
 
     if (!self->internal.lifetime_owner) {
+        memset(self->first_block.memory, 0, self->first_block.capacity);
         free(self->first_block.memory);
     }
 }

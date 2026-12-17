@@ -172,7 +172,6 @@ void list_dump(const list_t *list)
 
 void list_destroy(list_t *const list)
 {
-    arena_destroy(list->arena);
     list->data = NULL;
     list->internal.capacity = 0;
     list->internal.top = -1;
