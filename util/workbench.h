@@ -1072,3 +1072,10 @@ void workbench_render_model_armature(const glmodel_t *model, const vec3s ws_pos,
     }
 }
 
+joltshapecast_result_t joltphysics_sphere_shapecast_debug(const vec3f_t ray_pos, const vec3f_t dir, const f32 radius, const JPH_ObjectLayerFilter *objectlayer_filter)
+{
+    workbench_draw_raycast(ray_pos, COLOR_RED, glms_vec3_add(ray_pos, dir), COLOR_BLUE, radius);
+    return joltphysics_sphere_shapecast(ray_pos, dir, radius, objectlayer_filter);
+}
+
+
