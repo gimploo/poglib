@@ -73,12 +73,14 @@ global joltphysics_t *global_joltphysics_instance = NULL;
 #define MAX_COLLISION_INTERACTABILITY_ENTRIES       32 
 
 typedef enum {
-    JOLT_BP_STATIC          = 0,
-    JOLT_BP_DYNAMIC         = 1,
-    JOLT_BP_SENSORS         = 2,
-    JOLT_BP_DEBRIS          = 3,
-    PHY_BP_COUNT
-} broadphase_type;
+    JOLT_BPL_EDITOR_ONLY     = 0,
+    JOLT_BPL_STATIC          = 1,
+    JOLT_BPL_DYNAMIC         = 2,
+    JOLT_BPL_COUNT
+} jolt_broadphase_layer_types;
+
+_Static_assert(JOLT_BPL_COUNT < UINT8_MAX, "jolt_broadphase_layer_types aka JPH_Broadphase_layer is a u8 type, can only accomadate max value of 255");
+
 
 typedef struct {
     u16 objectlayer_type;
@@ -86,14 +88,29 @@ typedef struct {
 } collision_objectlayer_broadphase_config_t;
 
 typedef struct {
-    u16 count;
-    collision_objectlayer_broadphase_config_t data[MAX_COLLISION_INTERACTABILITY_ENTRIES][2];
+
+    struct {
+        u8 count;
+        struct objectlayer2broadphase_1to1mapping {
+            u32 objectlayer;
+            JPH_BroadPhaseLayer broadphaselayer;
+        } *data;
+    } objectlayer2broadphase_1to1mappings;
+
+    struct {
+        u8 count;
+        struct objectlayer2objectlayer_collision_mapping {
+            u32 objectlayer_1;
+            u32 objectlayer_2;
+        } *data;
+    } objectlayer2objectlayer_collision_mappings;
+
 } joltphysics_rules_config_t;
 
 
-joltphysics_t *                joltphysics_init(arena_t * const arena);
+joltphysics_t *                joltphysics_init(arena_t *const arena);
 void                                joltphysics_set_interaction_rules(
-                                        joltphysics_t * const self, 
+                                        joltphysics_t *const self, 
                                         const joltphysics_rules_config_t config
                                     );
 void                                joltphysics_start_simulation(joltphysics_t *self);
@@ -164,6 +181,7 @@ joltphysics_t * joltphysics_init(arena_t * const arena)
     return global_joltphysics_instance;
 }
 
+#if 0
 void joltphysics_set_interaction_rules(joltphysics_t * const self, const joltphysics_rules_config_t config)
 {
     ASSERT(config.count < MAX_COLLISION_INTERACTABILITY_ENTRIES);
@@ -246,7 +264,7 @@ void joltphysics_set_interaction_rules(joltphysics_t * const self, const joltphy
     JPH_BroadPhaseLayerInterfaceTable_MapObjectToBroadPhaseLayer(
         router,
         POGGEN_RESERVED_OBJECT_LAYER_TYPE,
-        (JPH_BroadPhaseLayer)JOLT_BP_STATIC
+        (JPH_BroadPhaseLayer)JOLT_BPL_STATIC
     );
 #endif
 
@@ -262,6 +280,7 @@ void joltphysics_set_interaction_rules(joltphysics_t * const self, const joltphy
     self->broadphaselayerinterface_table = router;
     self->internal.rules_configured = true;
 }
+#endif
 
 void joltphysics_destroy(joltphysics_t *self)
 {
@@ -524,6 +543,62 @@ joltshapecast_result_t joltphysics_sphere_shapecast(const vec3f_t ray_pos, const
         .hitposition = *(vec3s *)&hit_position,
         .hitnormal = hit_normal,
     };
+}
+
+void joltphysics_set_interaction_rules(joltphysics_t *const self, const joltphysics_rules_config_t config)
+{
+    ASSERT(config.objectlayer2broadphase_1to1mappings.count);
+    ASSERT(config.objectlayer2objectlayer_collision_mappings.count);
+
+    const u32 objectlayer_max_value     = config.objectlayer2broadphase_1to1mappings.count + 1;
+    const u8 broadphase_count           = JOLT_BPL_COUNT;
+
+    JPH_BroadPhaseLayerInterface *router = JPH_BroadPhaseLayerInterfaceTable_Create(objectlayer_max_value, broadphase_count);
+    for (u32 ol2bp_mapping_idx = 0; ol2bp_mapping_idx < config.objectlayer2broadphase_1to1mappings.count; ol2bp_mapping_idx++)
+    {
+        if (config.objectlayer2broadphase_1to1mappings.data[ol2bp_mapping_idx].objectlayer == POGGEN_RESERVED_OBJECT_LAYER_TYPE) {
+            eprint("object layer '0' is reserved for engine editor, change it");
+        }
+
+        if(config.objectlayer2broadphase_1to1mappings.data[ol2bp_mapping_idx].objectlayer >= objectlayer_max_value) {
+            eprint("object layer '%i' found, value cant exceed past '%i'", config.objectlayer2broadphase_1to1mappings.data[ol2bp_mapping_idx].objectlayer, objectlayer_max_value);
+        }
+
+        JPH_BroadPhaseLayerInterfaceTable_MapObjectToBroadPhaseLayer(
+            router, 
+            config.objectlayer2broadphase_1to1mappings.data[ol2bp_mapping_idx].objectlayer, 
+            config.objectlayer2broadphase_1to1mappings.data[ol2bp_mapping_idx].broadphaselayer
+        );
+    }
+
+#ifdef DEBUG
+    //NOTE: this is to create proxy colliders for editor use only
+    JPH_BroadPhaseLayerInterfaceTable_MapObjectToBroadPhaseLayer(
+        router,
+        POGGEN_RESERVED_OBJECT_LAYER_TYPE,
+        JOLT_BPL_EDITOR_ONLY
+    );
+#endif
+
+    JPH_ObjectLayerPairFilter *objectLayerPairFilterTable = JPH_ObjectLayerPairFilterTable_Create(objectlayer_max_value);
+    for (u32 collision_mapping_idx = 0; collision_mapping_idx < config.objectlayer2objectlayer_collision_mappings.count; collision_mapping_idx++)
+    {
+        JPH_ObjectLayerPairFilterTable_EnableCollision(
+            objectLayerPairFilterTable, 
+            config.objectlayer2objectlayer_collision_mappings.data[collision_mapping_idx].objectlayer_1,
+            config.objectlayer2objectlayer_collision_mappings.data[collision_mapping_idx].objectlayer_2);
+    }
+
+    JPH_ObjectVsBroadPhaseLayerFilter *objectVsBroadPhaseLayerFilter = JPH_ObjectVsBroadPhaseLayerFilterTable_Create(
+        router,
+        broadphase_count, 
+        objectLayerPairFilterTable, 
+        objectlayer_max_value);
+
+    self->objectvsbroadphaselayerfilter     = objectVsBroadPhaseLayerFilter;
+    self->objectlayerpairfilter_table       = objectLayerPairFilterTable;
+    self->broadphaselayerinterface_table    = router;
+    self->internal.rules_configured         = true;
 }
 
 #endif
